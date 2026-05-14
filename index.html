@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>English C2 in 12 Weeks — Interactive Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131a31;
+    --panel-2: #1a2240;
+    --text: #e7ecf5;
+    --muted: #97a3c0;
+    --accent: #6366f1;
+    --accent-2: #8b5cf6;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --border: #2a3358;
+    --shadow: 0 6px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 800; color: white; box-shadow: var(--shadow);
+  }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  .brand small { color: var(--muted); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 10px; transition: .15s ease;
+  }
+  .btn:hover { background: var(--panel-2); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; }
+  .btn.danger { border-color: rgba(239,68,68,.4); color: #fca5a5; }
+  .btn.ghost { background: transparent; }
+  .grid { display: grid; gap: 18px; grid-template-columns: 320px 1fr; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { background: var(--panel-2); border-radius: 10px; padding: 12px; }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .progress { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .4s ease; }
+  .week-list { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+  .week {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    background: var(--panel-2); cursor: pointer; transition: .15s; position: relative;
+  }
+  .week:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .week.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,102,241,.25); }
+  .week .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .week .title { font-weight: 600; font-size: 14px; }
+  .week .phase { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill.done { background: rgba(16,185,129,.15); color: #6ee7b7; border-color: rgba(16,185,129,.4); }
+  .day-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .day-tab {
+    padding: 8px 12px; border-radius: 8px; background: var(--panel-2);
+    border: 1px solid var(--border); font-size: 13px; min-width: 88px; text-align: center;
+  }
+  .day-tab.done { border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+  .day-tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: white; }
+  .day-tab .k { display: block; font-size: 10px; opacity: .85; text-transform: uppercase; letter-spacing: 1px; }
+  .lesson h3 { margin: 18px 0 8px; font-size: 16px; }
+  .lesson .section { background: var(--panel-2); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .lesson .section h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .lesson ul { margin: 6px 0; padding-left: 18px; }
+  .vocab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    padding: 4px 10px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 999px; font-size: 13px;
+  }
+  .quiz-q { background: var(--panel-2); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .quiz-q .q { font-weight: 600; margin-bottom: 8px; }
+  .options { display: flex; flex-direction: column; gap: 6px; }
+  .option {
+    background: var(--panel); border: 1px solid var(--border); padding: 10px 12px;
+    border-radius: 8px; text-align: left; transition: .12s;
+  }
+  .option:hover:not(:disabled) { background: var(--panel-2); border-color: var(--accent); }
+  .option.correct { background: rgba(16,185,129,.18); border-color: var(--good); color: #d1fae5; }
+  .option.wrong { background: rgba(239,68,68,.16); border-color: var(--bad); color: #fecaca; }
+  .option:disabled { cursor: default; }
+  .quiz-result {
+    margin-top: 10px; padding: 12px 14px; border-radius: 10px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    display: none;
+  }
+  .quiz-result.show { display: block; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-cell {
+    aspect-ratio: 1; background: var(--panel-2); border-radius: 6px; border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 11px; color: var(--muted); position: relative;
+  }
+  .cal-cell.done { background: rgba(16,185,129,.25); border-color: var(--good); color: #d1fae5; }
+  .cal-cell.today { box-shadow: 0 0 0 2px var(--accent); }
+  .cal-cell .d { font-weight: 700; font-size: 14px; color: var(--text); }
+  .small { font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    background: var(--panel-2); border: 1px solid var(--border); margin-right: 6px;
+  }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel); border: 1px solid var(--border); padding: 12px 18px;
+    border-radius: 10px; box-shadow: var(--shadow); opacity: 0; transition: opacity .25s;
+    pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { border-color: var(--good); }
+  hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(8,12,28,.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 28px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 22px; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .modal p { color: var(--muted); margin: 8px 0; }
+  .modal ul { color: var(--muted); padding-left: 20px; }
+  .modal ul li { margin: 4px 0; }
+  .modal .footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  .lang-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .lang-toggle button { padding: 6px 10px; background: var(--panel); border: none; font-size: 12px; color: var(--muted); }
+  .lang-toggle button.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <div class="logo">EN</div>
+    <div>
+      <h1 data-i18n="appTitle">English C2 in 12 Weeks</h1>
+      <small data-i18n="appSubtitle">Self-paced study institute · B2 → C1 → C2</small>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="lang-toggle" role="group" aria-label="language">
+      <button id="langEn" class="active">EN</button>
+      <button id="langEs">ES</button>
+    </div>
+    <button class="btn ghost" id="helpBtn" data-i18n="help">Help</button>
+    <button class="btn ghost" id="importProgress" data-i18n="import">Import</button>
+    <button class="btn ghost" id="exportProgress" data-i18n="export">Export</button>
+    <button class="btn ghost" id="resetProgress" data-i18n="reset">Reset progress</button>
+    <button class="btn primary" id="resumeBtn" data-i18n="resume">Resume today's lesson</button>
+  </div>
+</header>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none" />
+
+<div class="grid">
+
+  <aside>
+    <div class="card">
+      <h2 data-i18n="overallProgress">Overall Progress</h2>
+      <div class="stat-row">
+        <div class="stat"><div class="label" data-i18n="daysCompleted">Days completed</div><div class="value" id="statDays">0 / 84</div></div>
+        <div class="stat"><div class="label" data-i18n="mastery">Mastery</div><div class="value" id="statPct">0%</div></div>
+        <div class="stat"><div class="label" data-i18n="currentWeek">Current week</div><div class="value" id="statWeek">1</div></div>
+        <div class="stat"><div class="label" data-i18n="streak">Streak</div><div class="value" id="statStreak">0d</div></div>
+      </div>
+      <div class="progress" style="margin-top:14px"><div id="overallBar"></div></div>
+      <div class="small" style="margin-top:6px" id="phaseLabel"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="weeks">Weeks</h2>
+      <div class="legend" style="margin-bottom:10px">
+        <span><span class="dot" style="background:#3b82f6"></span>B2</span>
+        <span><span class="dot" style="background:#8b5cf6"></span><span data-i18n="bridge">Bridge</span></span>
+        <span><span class="dot" style="background:#10b981"></span>C1</span>
+        <span><span class="dot" style="background:#f59e0b"></span>C1→C2</span>
+        <span><span class="dot" style="background:#ef4444"></span>C2</span>
+      </div>
+      <div class="week-list" id="weekList"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="studyCalendar">Study Calendar</h2>
+      <div class="calendar" id="calendar"></div>
+      <div class="small" style="margin-top:8px" data-i18n="calendarHint">7 days × 12 weeks. Green = completed.</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card" id="weekHeader">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="badge" id="weekBadge">Week 1</div>
+          <span class="badge" id="phaseBadge">B2 Consolidation</span>
+          <h2 style="margin:8px 0 4px;text-transform:none;letter-spacing:0;color:var(--text);font-size:22px" id="weekTitle"></h2>
+          <div class="small" id="weekProgressLabel"></div>
+        </div>
+        <div class="progress" style="width:200px"><div id="weekBar"></div></div>
+      </div>
+      <hr class="sep" />
+      <div class="day-tabs" id="dayTabs"></div>
+      <div id="lessonContent"></div>
+    </div>
+  </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="welcomeModal">
+  <div class="modal">
+    <h2 data-i18n="welcomeTitle">Welcome to your English C2 journey</h2>
+    <p data-i18n="welcomeIntro">A self-paced 12-week program (84 days) to take you from B2 to C2. Five lessons, one review, and one weekly assessment.</p>
+    <p><strong data-i18n="welcomeHowTitle">How it works:</strong></p>
+    <ul>
+      <li data-i18n="welcomeHow1">Pick a day from the sidebar (or click <em>Resume</em>) and complete its lesson.</li>
+      <li data-i18n="welcomeHow2">Each lesson has objectives, vocabulary, grammar, a reading passage, a writing task, and a quick quiz.</li>
+      <li data-i18n="welcomeHow3">Submit the quiz to mark the day complete. Weekly assessments require ≥ 70%.</li>
+      <li data-i18n="welcomeHow4">Your progress is saved in this browser. Use <em>Export</em> to back it up; <em>Import</em> to move it to another device.</li>
+      <li data-i18n="welcomeHow5">Switch language with the EN/ES toggle in the top bar.</li>
+    </ul>
+    <div class="footer">
+      <button class="btn primary" id="welcomeStart" data-i18n="getStarted">Get started</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal">
+    <h2 data-i18n="helpTitle">How to use this dashboard</h2>
+    <ul>
+      <li data-i18n="help1"><strong>Resume</strong>: jumps to your next incomplete day.</li>
+      <li data-i18n="help2"><strong>Export</strong>: downloads your progress as a JSON file (backup).</li>
+      <li data-i18n="help3"><strong>Import</strong>: loads a previously exported JSON file (move progress between devices).</li>
+      <li data-i18n="help4"><strong>Reset</strong>: clears all progress permanently.</li>
+      <li data-i18n="help5"><strong>EN / ES</strong>: switches the interface language. Lessons stay in English (that's the goal!).</li>
+      <li data-i18n="help6"><strong>Sharing</strong>: just send the HTML file to anyone — it works offline, no install needed.</li>
+    </ul>
+    <div class="footer">
+      <button class="btn primary" id="helpClose" data-i18n="close">Close</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ===== CURRICULUM (12 weeks × 7 days) ===== */
+const CURRICULUM = [
+  {week:1,phase:"B2 Consolidation",title:"Advanced Tenses & Narrative",color:"#3b82f6",days:[
+    {kind:"lesson",title:"Perfect Aspect Mastery",
+     objectives:["Use present/past/future perfect with precision","Distinguish perfect vs simple in narratives"],
+     vocab:["albeit","henceforth","thereafter","notwithstanding","scarcely"],
+     grammar:"Past Perfect Continuous: had + been + V-ing — for actions in progress before another past event. Example: 'She had been studying for hours when the call came.'",
+     reading:"By the time the committee had reconvened, the proposal had already been circulating for weeks, and several members had been questioning its viability long before that.",
+     writing:"Write 5 sentences describing a complex sequence of events from your past week using all three perfect tenses.",
+     quiz:[
+       {q:"She ___ for two hours when I arrived.",options:["was waiting","had been waiting","has waited","waited"],answer:1},
+       {q:"By 2030, I ___ here for ten years.",options:["will work","will have worked","will be working","have worked"],answer:1},
+       {q:"'Albeit' most closely means:",options:["because","although","however","instead"],answer:1},
+     ]},
+    {kind:"lesson",title:"Conditional Mastery (Mixed)",
+     objectives:["Form mixed conditionals","Express regret and hypothetical reasoning"],
+     vocab:["hypothetical","contingent","presuppose","conjecture","tantamount"],
+     grammar:"Mixed conditional: If + past perfect, would + base (past condition → present result). 'If I had studied medicine, I would be a doctor now.'",
+     reading:"Had the negotiators presupposed good faith, the talks would not be at an impasse today; instead, every concession is now contingent on prior verification.",
+     writing:"Write 4 mixed conditional sentences about decisions in your life.",
+     quiz:[
+       {q:"If she ___ the job, she ___ in Berlin now.",options:["took / lives","had taken / would live","takes / would live","had taken / lived"],answer:1},
+       {q:"'Tantamount to' means:",options:["opposite of","equivalent to","preceding","rejecting"],answer:1},
+       {q:"Inversion: '___ I known, I would have called.'",options:["If","Had","Would","Should"],answer:1},
+     ]},
+    {kind:"lesson",title:"Reported Speech & Backshift",
+     objectives:["Apply backshift rules","Report questions, commands, suggestions"],
+     vocab:["allege","concede","assert","refute","reiterate"],
+     grammar:"Backshift: 'will' → 'would', 'can' → 'could', present → past, past → past perfect. Reporting verbs take varied structures (V+inf, V+gerund, V+that).",
+     reading:"The minister conceded that mistakes had been made, asserted that reform would follow, and reiterated that no official would be exempt from scrutiny.",
+     writing:"Take 5 quotes from a news article and rewrite each using a different reporting verb.",
+     quiz:[
+       {q:"'I will go tomorrow' → He said he ___ the next day.",options:["will go","would go","goes","went"],answer:1},
+       {q:"'Refute' means:",options:["accept","ignore","disprove","repeat"],answer:2},
+       {q:"She suggested ___ earlier.",options:["to leave","leaving","leave","we to leave"],answer:1},
+     ]},
+    {kind:"lesson",title:"Phrasal Verbs in Context",
+     objectives:["Master 30+ advanced phrasal verbs","Recognize register"],
+     vocab:["bring about","call off","carry out","put forward","go through with"],
+     grammar:"Separable vs inseparable phrasal verbs. Latinate equivalents are formal: bring about ≈ cause; carry out ≈ execute.",
+     reading:"The board put forward a proposal to bring about reform, but called off the vote when it became clear they could not carry out the plan in time.",
+     writing:"Rewrite this paragraph replacing 5 formal verbs with phrasal equivalents: 'The team executed the plan, postponed the announcement, proposed a solution, and finally completed the project.'",
+     quiz:[
+       {q:"'Call off' means:",options:["postpone","cancel","telephone","summon"],answer:1},
+       {q:"'Put forward' a proposal =",options:["delay it","submit it","withdraw it","approve it"],answer:1},
+       {q:"She couldn't ___ with the surgery.",options:["go through","carry out","bring about","put off"],answer:0},
+     ]},
+    {kind:"lesson",title:"Discourse Markers",
+     objectives:["Connect ideas with sophisticated linkers","Signal contrast, cause, addition, sequence"],
+     vocab:["nevertheless","furthermore","consequently","conversely","in light of"],
+     grammar:"Position matters: 'However,' (initial), 'is, however, true' (mid). Avoid 'but' in formal writing.",
+     reading:"The data is compelling; nevertheless, methodological concerns remain. Conversely, the qualitative findings, in light of recent fieldwork, point to a different conclusion altogether.",
+     writing:"Write a 150-word paragraph using at least 6 different discourse markers.",
+     quiz:[
+       {q:"'Conversely' signals:",options:["addition","contrast/opposite","result","example"],answer:1},
+       {q:"'In light of' means:",options:["despite","because of","during","before"],answer:1},
+       {q:"Most formal: ___ , the project failed.",options:["But","However","Yet","Though"],answer:1},
+     ]},
+    {kind:"review",title:"Week 1 Review",focus:"Re-read each lesson's reading passage. Re-do any quiz where you scored under 100%."},
+    {kind:"assessment",title:"Week 1 Assessment",description:"Combined quiz on all 5 lessons.",quiz:[
+      {q:"By next year I ___ here for a decade.",options:["will work","will have been working","have been working","would work"],answer:1},
+      {q:"Had I ___, I would have warned you.",options:["know","known","knew","knowing"],answer:1},
+      {q:"He denied ___ the document.",options:["to sign","signing","sign","signed"],answer:1},
+      {q:"The meeting was ___ due to weather.",options:["called off","called on","called in","called up"],answer:0},
+      {q:"The proposal is sound; ___, costs remain a concern.",options:["furthermore","nevertheless","consequently","likewise"],answer:1},
+      {q:"'Concede' is closest to:",options:["deny","admit reluctantly","celebrate","request"],answer:1},
+      {q:"'Notwithstanding the delays' =",options:["because of","in spite of","during","preceding"],answer:1},
+    ]},
+  ]},
+  {week:2,phase:"B2 Consolidation",title:"Modal Verbs & Hedging",color:"#3b82f6",days:[
+    {kind:"lesson",title:"Modals of Deduction",objectives:["Use must/might/can't for present and past deduction"],
+     vocab:["plausible","implausible","conceivable","inconceivable","warrant"],
+     grammar:"Must have + p.p. (certain past); might/could have + p.p. (possible past); can't have + p.p. (impossible past).",
+     reading:"He must have left already — his coat is gone. The breach can't have been accidental; the patterns warrant a different explanation entirely.",
+     writing:"Write 5 sentences speculating about a mystery using all three forms.",
+     quiz:[
+       {q:"The lights are off — they ___ home.",options:["must go","must have gone","must be going","must went"],answer:1},
+       {q:"She speaks fluent French — she ___ in Paris for years.",options:["might live","must have lived","can live","should live"],answer:1},
+       {q:"'Warrant' (verb) means:",options:["permit","justify","prevent","delay"],answer:1},
+     ]},
+    {kind:"lesson",title:"Modals of Obligation & Advice",objectives:["Distinguish must/have to/should/ought to/had better"],
+     vocab:["compulsory","obligatory","discretionary","advisable","mandatory"],
+     grammar:"'Must' = internal/speaker authority. 'Have to' = external obligation. 'Had better' = strong warning with implied negative consequence.",
+     reading:"Compliance is mandatory, but disclosure of minor incidents remains discretionary; you had better document everything regardless.",
+     writing:"Describe workplace rules using all five forms.",
+     quiz:[
+       {q:"You ___ tell anyone — it's a secret. (warning)",options:["should not","must not","had better not","ought not"],answer:2},
+       {q:"'Discretionary' means:",options:["required","optional/at one's choice","secret","delayed"],answer:1},
+       {q:"External rule: I ___ wear a uniform at work.",options:["must","should","have to","had better"],answer:2},
+     ]},
+    {kind:"lesson",title:"Hedging & Tentative Language",objectives:["Soften claims appropriately in academic/professional contexts"],
+     vocab:["tend to","appear to","suggest","indicate","to some extent"],
+     grammar:"Hedging devices: modals (may, might), adverbs (perhaps, possibly), verbs (suggest, indicate, appear), distancing (it is said that).",
+     reading:"Results suggest, albeit tentatively, that the intervention may be effective for a subset of patients; further research is, to some extent, warranted.",
+     writing:"Take 3 strong claims and rewrite each with appropriate hedging.",
+     quiz:[
+       {q:"Most hedged: ",options:["X causes Y","X may contribute to Y","X always leads to Y","X is responsible for Y"],answer:1},
+       {q:"'Tend to' implies:",options:["always","never","usually but not always","rarely"],answer:2},
+       {q:"Academic: The data ___ a correlation.",options:["proves","demonstrates indisputably","suggests","guarantees"],answer:2},
+     ]},
+    {kind:"lesson",title:"Modal Perfects in Conditionals",objectives:["Use should have / could have / would have / might have"],
+     vocab:["regret","hindsight","in retrospect","missed opportunity","second-guess"],
+     grammar:"Should have + p.p. = past advice/regret. Could have = past possibility unrealized. Would have = result in unreal past conditional.",
+     reading:"In retrospect, we should have consulted the legal team; we could have avoided the dispute, and the project would have launched on time.",
+     writing:"Write 5 sentences expressing regret about past decisions.",
+     quiz:[
+       {q:"I'm tired — I ___ to bed earlier.",options:["should go","should have gone","must have gone","could go"],answer:1},
+       {q:"'In retrospect' means:",options:["looking back","in the future","currently","secretly"],answer:0},
+       {q:"If I'd known, I ___ helped.",options:["would","would have","will have","had"],answer:1},
+     ]},
+    {kind:"lesson",title:"Polite Requests & Diplomacy",objectives:["Use indirect, diplomatic language in formal contexts"],
+     vocab:["I was wondering if","would you mind","I don't suppose","if it's not too much trouble","would it be possible"],
+     grammar:"Past tense + modal = more polite. 'Would you mind + V-ing'. Negative questions are very polite.",
+     reading:"I was wondering if it would be possible to reschedule, and I don't suppose you could send the documents in advance — if it's not too much trouble.",
+     writing:"Rewrite 5 direct requests as diplomatic ones.",
+     quiz:[
+       {q:"Most polite: ",options:["Help me","Can you help?","Could you help?","I was wondering if you could help."],answer:3},
+       {q:"'Would you mind ___ the door?'",options:["close","to close","closing","closed"],answer:2},
+       {q:"'I don't suppose you have a pen' is:",options:["rude","very polite","neutral","sarcastic"],answer:1},
+     ]},
+    {kind:"review",title:"Week 2 Review",focus:"Practice modal verbs by paraphrasing 10 direct statements diplomatically."},
+    {kind:"assessment",title:"Week 2 Assessment",description:"Comprehensive modal verb assessment.",quiz:[
+      {q:"He ___ the email — it bounced back.",options:["must not receive","can't have received","shouldn't receive","won't receive"],answer:1},
+      {q:"Optional, not required:",options:["mandatory","obligatory","compulsory","discretionary"],answer:3},
+      {q:"Most tentative claim:",options:["X is","X is definitely","X may be","X is undoubtedly"],answer:2},
+      {q:"Past regret: I ___ called sooner.",options:["should","should have","would have","might"],answer:1},
+      {q:"Most diplomatic:",options:["Send it now","Could you send it?","I was wondering if you could send it.","You must send it"],answer:2},
+      {q:"'Plausible' means:",options:["impossible","believable","absurd","secret"],answer:1},
+      {q:"External obligation:",options:["should","must (internal)","have to","ought to"],answer:2},
+    ]},
+  ]},
+  {week:3,phase:"B2 Consolidation",title:"Passive Voice & Cleft Sentences",color:"#3b82f6",days:[
+    {kind:"lesson",title:"Passive Voice Across Tenses",objectives:["Form passives in all tenses","Choose active vs passive deliberately"],
+     vocab:["scrutinize","endorse","overhaul","shelve","reinstate"],
+     grammar:"Passive = be + p.p. Use when agent is unknown, obvious, or to focus on the action/object.",
+     reading:"The proposal has been endorsed by the board, but it will be scrutinized by an independent panel before any program is overhauled or shelved.",
+     writing:"Convert 5 active sentences to passive and explain why each version is preferable.",
+     quiz:[
+       {q:"Passive of 'They have completed the report':",options:["The report has been completed.","The report was completed.","The report is completed.","The report had completed."],answer:0},
+       {q:"'Shelved' figuratively means:",options:["organized","postponed indefinitely","displayed","sold"],answer:1},
+       {q:"Future passive: It ___ tomorrow.",options:["will discuss","will be discussed","is discussed","discussed"],answer:1},
+     ]},
+    {kind:"lesson",title:"Causative Have/Get",objectives:["Use 'have/get something done' constructions"],
+     vocab:["delegate","outsource","commission","subcontract","entrust"],
+     grammar:"Have + obj + p.p. = arrange for someone to do something. 'Get + obj + p.p.' is more informal.",
+     reading:"We had the audit commissioned externally and got the results delivered within a week, then delegated implementation to two regional teams.",
+     writing:"Write 5 sentences about services you arrange using causative structures.",
+     quiz:[
+       {q:"I ___ my hair ___ yesterday.",options:["had / cutting","had / cut","have / cut","had / cuts"],answer:1},
+       {q:"'Commissioned' means:",options:["formally requested/ordered","fired","approved","investigated"],answer:0},
+       {q:"'I had my wallet stolen' implies:",options:["I arranged it","It happened to me","I stole it","I returned it"],answer:1},
+     ]},
+    {kind:"lesson",title:"Cleft Sentences (It-cleft)",objectives:["Emphasize information using 'It is X that/who...'"],
+     vocab:["emphasis","underscore","highlight","spotlight","draw attention to"],
+     grammar:"It + be + emphasized element + that/who + rest. Emphasizes the constituent after 'be'.",
+     reading:"It was not the budget that doomed the initiative — it was the timing. And it is precisely this oversight that the new framework seeks to address.",
+     writing:"Rewrite 5 plain sentences as it-clefts.",
+     quiz:[
+       {q:"Emphasize 'on Monday' in 'She arrived on Monday':",options:["She arrived on Monday it was.","It was on Monday that she arrived.","On Monday she arrived it.","It on Monday she arrived."],answer:1},
+       {q:"'Underscore' means:",options:["delete","emphasize","ignore","approve"],answer:1},
+       {q:"It-cleft requires:",options:["it + be + X + that/who","X + it + that","that + it + X","be + X + it"],answer:0},
+     ]},
+    {kind:"lesson",title:"Cleft Sentences (Wh-cleft)",objectives:["Use 'What...is/was' for emphasis and topicalization"],
+     vocab:["topic","focus","frame","foreground","background"],
+     grammar:"What + clause + be + focus. Variants: 'The reason... is', 'The thing... is', 'All I want is...'",
+     reading:"What concerns the committee most is not the cost but the precedent. All they ask is that future bids be subject to the same scrutiny.",
+     writing:"Frame 5 statements with wh-clefts.",
+     quiz:[
+       {q:"Emphasize 'help' in 'I need help':",options:["What I need is help.","Help is what I.","It is help I need that.","Need is what I help."],answer:0},
+       {q:"'Foreground' (verb) means:",options:["hide","bring to the fore","delete","background"],answer:1},
+       {q:"All ___ is a quiet weekend.",options:["I want","I want it","what I want","that I want"],answer:0},
+     ]},
+    {kind:"lesson",title:"Inversion for Emphasis",objectives:["Invert subject/auxiliary after negative adverbials"],
+     vocab:["seldom","rarely","scarcely","hardly","no sooner"],
+     grammar:"After negative/restrictive adverbials at sentence start: invert. 'Never have I seen...', 'Hardly had he arrived when...'",
+     reading:"Never before has the institution faced such criticism. No sooner had the report been published than calls for resignations followed.",
+     writing:"Begin 5 sentences with negative adverbials and invert correctly.",
+     quiz:[
+       {q:"Invert: 'I have never seen such a thing.'",options:["Never I have seen","Never have I seen","Never seen have I","Have I never seen"],answer:1},
+       {q:"'Hardly had he arrived ___ the phone rang.'",options:["than","when","that","and"],answer:1},
+       {q:"'Seldom' is closest to:",options:["often","always","rarely","never"],answer:2},
+     ]},
+    {kind:"review",title:"Week 3 Review",focus:"Combine cleft + passive + inversion in 5 original sentences."},
+    {kind:"assessment",title:"Week 3 Assessment",description:"Voice and emphasis structures.",quiz:[
+      {q:"Passive present perfect: They have built it.",options:["It has built.","It has been built.","It was built.","It is being built."],answer:1},
+      {q:"Causative: I ___ my suit ___.",options:["had / cleaning","had / cleaned","have / clean","had / clean"],answer:1},
+      {q:"It-cleft emphasizing 'John':",options:["It was John who called.","John was who called it.","Who it was called John.","Was John who it called."],answer:0},
+      {q:"Wh-cleft: ___ matters is honesty.",options:["Which","What","That","It"],answer:1},
+      {q:"Invert: 'Rarely they visit.'",options:["Rarely they do visit","Rarely do they visit","Rarely visit they","Rarely they visit do"],answer:1},
+      {q:"'Reinstate' means:",options:["fire","restore to position","investigate","promote"],answer:1},
+      {q:"'No sooner had I left ___ it began to rain.'",options:["when","than","that","as"],answer:1},
+    ]},
+  ]},
+  {week:4,phase:"B2 → C1 Bridge",title:"Vocabulary: Idioms & Collocations",color:"#8b5cf6",days:[
+    {kind:"lesson",title:"High-Frequency Collocations",objectives:["Memorize natural verb-noun and adjective-noun pairs"],
+     vocab:["make a decision","take responsibility","reach a conclusion","draw a comparison","pose a question"],
+     grammar:"Collocations are word partnerships native speakers use automatically. 'Strong tea', not 'powerful tea'.",
+     reading:"After taking responsibility for the oversight, she reached a conclusion that posed difficult questions for the board, drawing comparisons with prior incidents.",
+     writing:"Match each verb (make, do, take, have, give) to 5 natural noun partners.",
+     quiz:[
+       {q:"We ___ a decision yesterday.",options:["did","took","made","had"],answer:2},
+       {q:"She ___ responsibility for the error.",options:["made","took","did","had"],answer:1},
+       {q:"You ___ a phone call.",options:["do","make","take","have"],answer:1},
+     ]},
+    {kind:"lesson",title:"Body Idioms",objectives:["Recognize and use 20 idioms involving body parts"],
+     vocab:["pull someone's leg","cost an arm and a leg","head over heels","by the skin of one's teeth","off the top of my head"],
+     grammar:"Idioms are non-compositional — meaning is not the sum of parts. Use sparingly in formal writing.",
+     reading:"Off the top of my head, I'd say we made it by the skin of our teeth. The renovation cost an arm and a leg, but the team is head over heels with the result.",
+     writing:"Use 5 body idioms in a short story (150 words).",
+     quiz:[
+       {q:"'Pulling my leg' means:",options:["hurting me","joking with me","helping me","ignoring me"],answer:1},
+       {q:"'Cost an arm and a leg' =",options:["cheap","very expensive","free","broken"],answer:1},
+       {q:"'By the skin of my teeth' =",options:["barely succeeded","easily succeeded","failed","skipped"],answer:0},
+     ]},
+    {kind:"lesson",title:"Business & Finance Idioms",objectives:["Master idioms for professional contexts"],
+     vocab:["in the red","cut corners","ballpark figure","the bottom line","think outside the box"],
+     grammar:"Register: business idioms are common in spoken meetings and emails but should be balanced with precise language in formal documents.",
+     reading:"The bottom line is we're in the red. We can't cut corners on safety, but we need a ballpark figure by Friday — and frankly, we need to think outside the box.",
+     writing:"Write a short meeting summary (100 words) using 4 business idioms.",
+     quiz:[
+       {q:"'In the red' means:",options:["profitable","losing money","embarrassed","promoted"],answer:1},
+       {q:"'Ballpark figure' =",options:["exact number","rough estimate","stadium price","final bid"],answer:1},
+       {q:"'Cut corners' =",options:["save money carefully","do something poorly to save time/cost","take shortcuts on a route","redesign"],answer:1},
+     ]},
+    {kind:"lesson",title:"Adjective Intensifiers & Gradation",objectives:["Use precise intensifiers (utterly, absolutely, fairly, rather)"],
+     vocab:["utterly","absolutely","completely","rather","fairly"],
+     grammar:"Gradable adjectives (big, tired) take 'very/fairly/rather'. Non-gradable/extreme (huge, exhausted) take 'absolutely/utterly/completely', NOT 'very'.",
+     reading:"The findings are utterly compelling, though the methodology is rather conventional. Reactions have been absolutely divided across the field.",
+     writing:"Rewrite 5 sentences upgrading 'very + adj' to 'extreme adj + absolutely/utterly'.",
+     quiz:[
+       {q:"Correct: ",options:["very exhausted","absolutely exhausted","very enormous","absolutely tired"],answer:1},
+       {q:"'Rather' is closest to:",options:["completely","moderately/somewhat","not at all","absolutely"],answer:1},
+       {q:"'Utterly impossible' = ",options:["not very possible","completely impossible","possibly","fairly impossible"],answer:1},
+     ]},
+    {kind:"lesson",title:"Word Formation: Prefixes & Suffixes",objectives:["Build vocabulary by transforming roots"],
+     vocab:["counterproductive","underestimate","overhaul","misinterpret","predisposed"],
+     grammar:"Common prefixes: counter- (against), under- (insufficient), over- (excessive), mis- (wrongly), pre- (before).",
+     reading:"It would be counterproductive to underestimate the risk; the protocol must be overhauled, not merely revised, lest we misinterpret early signals.",
+     writing:"From 5 root words (decide, real, possible, govern, type), produce 3 derived forms each.",
+     quiz:[
+       {q:"'Counterproductive' means:",options:["very productive","harmful to one's purpose","secondary","modern"],answer:1},
+       {q:"Noun from 'reliable':",options:["reliably","reliability","rely","reliant"],answer:1},
+       {q:"'Predisposed to X' means:",options:["prevented from","naturally inclined toward","opposed to","trained against"],answer:1},
+     ]},
+    {kind:"review",title:"Week 4 Review",focus:"Build a personal idiom journal: 25 idioms with example sentences."},
+    {kind:"assessment",title:"Week 4 Assessment",description:"Vocabulary breadth check.",quiz:[
+      {q:"We ___ progress on the project.",options:["did","made","took","had"],answer:1},
+      {q:"'Head over heels' for someone =",options:["confused","deeply in love","annoyed","indifferent"],answer:1},
+      {q:"'The bottom line' =",options:["the lowest point","the essential fact","the deadline","the signature"],answer:1},
+      {q:"Correct: ",options:["very freezing","absolutely cold","absolutely freezing","rather freezing"],answer:2},
+      {q:"'Misinterpret' = ",options:["interpret again","interpret wrongly","fail to interpret","interpret first"],answer:1},
+      {q:"'Off the top of my head' =",options:["thoughtfully","without preparation","with research","secretly"],answer:1},
+      {q:"'Cut corners' implies:",options:["careful work","shortcuts that compromise quality","geometry","design"],answer:1},
+    ]},
+  ]},
+  {week:5,phase:"C1 Foundation",title:"Academic Reading & Critical Analysis",color:"#10b981",days:[
+    {kind:"lesson",title:"Skimming & Scanning Strategies",objectives:["Extract main idea quickly","Locate specific information"],
+     vocab:["thesis","premise","argument","evidence","rebuttal"],
+     grammar:"Topic sentences usually open paragraphs in academic texts. Transition signals flag structure.",
+     reading:"The author's central thesis is that economic inequality, far from being an inevitable byproduct of growth, is the product of policy choices. Each chapter advances a premise supported by historical evidence; the rebuttal to common objections is reserved for the appendix.",
+     writing:"Take any news article. In 60 seconds, write its thesis in one sentence and list its three main supporting points.",
+     quiz:[
+       {q:"'Thesis' in academic writing =",options:["title","central claim/argument","summary","introduction"],answer:1},
+       {q:"'Rebuttal' =",options:["agreement","summary","counter-argument","footnote"],answer:2},
+       {q:"Topic sentence is usually:",options:["last sentence of paragraph","first sentence","middle","absent in academic writing"],answer:1},
+     ]},
+    {kind:"lesson",title:"Inferring Meaning from Context",objectives:["Deduce unknown vocabulary from surrounding cues"],
+     vocab:["ostensibly","purportedly","ostensible","tacit","implicit"],
+     grammar:"Context clues: synonyms, antonyms, examples, cause-effect. Don't reach for the dictionary first.",
+     reading:"Her tacit approval of the policy — never spoken but ostensibly evident in her actions — purportedly cleared the way for reform; the implicit agreement, however, would prove fragile.",
+     writing:"Find an article with 5 unfamiliar words. Guess each meaning from context, then verify.",
+     quiz:[
+       {q:"'Tacit' (from context above) ≈",options:["loud","silent/unspoken","official","rejected"],answer:1},
+       {q:"'Ostensibly' ≈",options:["secretly","apparently/seemingly","honestly","rarely"],answer:1},
+       {q:"'Purportedly' implies:",options:["confirmed","alleged but unverified","rejected","ancient"],answer:1},
+     ]},
+    {kind:"lesson",title:"Identifying Author's Tone & Bias",objectives:["Distinguish neutral, critical, sarcastic, and laudatory tones"],
+     vocab:["scathing","laudatory","dispassionate","polemical","measured"],
+     grammar:"Tone is signaled by word choice (loaded vs neutral), sentence structure, and framing.",
+     reading:"While the official report adopts a measured, dispassionate tone, the editorial that followed was scathing — a polemical takedown that left no claim unchallenged, in stark contrast to last week's laudatory profile of the same minister.",
+     writing:"Read 3 paragraphs from different sources on the same topic. Label each tone.",
+     quiz:[
+       {q:"'Scathing' criticism is:",options:["mild","harsh and severe","humorous","indirect"],answer:1},
+       {q:"'Dispassionate' =",options:["angry","objective/unemotional","loving","indifferent"],answer:1},
+       {q:"'Laudatory' =",options:["critical","praising","neutral","questioning"],answer:1},
+     ]},
+    {kind:"lesson",title:"Logical Fallacies",objectives:["Recognize ad hominem, straw man, false dichotomy, slippery slope"],
+     vocab:["fallacy","ad hominem","straw man","false dichotomy","slippery slope"],
+     grammar:"Critical reading requires spotting reasoning errors. Ad hominem attacks the person not argument.",
+     reading:"His argument is a textbook straw man: he caricatures the opposing view, dismantles the caricature, then declares victory. The accompanying ad hominem about his critic's character only weakens his already fallacious case.",
+     writing:"Find 3 examples of logical fallacies in opinion articles or debates and explain each.",
+     quiz:[
+       {q:"Attacking the person not the idea =",options:["straw man","ad hominem","slippery slope","false dichotomy"],answer:1},
+       {q:"'Either you support X, or you support Y' (when other options exist) =",options:["straw man","false dichotomy","ad hominem","tu quoque"],answer:1},
+       {q:"Misrepresenting an opponent's view to attack it =",options:["ad hominem","straw man","appeal to authority","begging the question"],answer:1},
+     ]},
+    {kind:"lesson",title:"Synthesizing Multiple Sources",objectives:["Combine and contrast viewpoints from different texts"],
+     vocab:["corroborate","contradict","complement","diverge","converge"],
+     grammar:"Synthesis verbs: 'A corroborates B', 'C diverges from D', 'E and F converge on the conclusion that...'.",
+     reading:"While Smith (2024) and Lee (2025) converge on the diagnosis, they diverge sharply on remedy: Smith's market-based proposal is corroborated by recent OECD data, whereas Lee's regulatory approach is complemented by case studies from Northern Europe.",
+     writing:"Find 2 articles with opposing views. Write 150 words synthesizing them.",
+     quiz:[
+       {q:"'Corroborate' =",options:["confirm/support","contradict","ignore","translate"],answer:0},
+       {q:"'Diverge' =",options:["agree","differ/separate","combine","begin"],answer:1},
+       {q:"'Converge' =",options:["go in different directions","come together","end","rotate"],answer:1},
+     ]},
+    {kind:"review",title:"Week 5 Review",focus:"Read one long-form article (>1500 words). Outline its thesis, evidence, and rebuttal in your own words."},
+    {kind:"assessment",title:"Week 5 Assessment",description:"Reading comprehension and analysis.",quiz:[
+      {q:"'Thesis' =",options:["essay","central argument","introduction","title"],answer:1},
+      {q:"'Tacit' =",options:["loud","unspoken/implied","written","rejected"],answer:1},
+      {q:"'Scathing' tone =",options:["mild","severe/harsh","joyful","neutral"],answer:1},
+      {q:"Misrepresenting opponent's argument =",options:["ad hominem","straw man","red herring","tu quoque"],answer:1},
+      {q:"'Corroborate' =",options:["contradict","confirm","extend","translate"],answer:1},
+      {q:"'Polemical' =",options:["polite","controversial/argumentative","scientific","balanced"],answer:1},
+      {q:"'Implicit' = ",options:["clearly stated","implied/not directly stated","incorrect","translated"],answer:1},
+    ]},
+  ]},
+  {week:6,phase:"C1 Foundation",title:"Formal Writing: Essays & Reports",color:"#10b981",days:[
+    {kind:"lesson",title:"Essay Structure (Argumentative)",objectives:["Write thesis, body, counter-argument, conclusion"],
+     vocab:["proposition","premise","concession","refutation","synthesis"],
+     grammar:"Five-paragraph form: (1) Hook + thesis. (2-3) Two supporting arguments. (4) Concession + refutation. (5) Synthesis.",
+     reading:"The proposition that AI will displace knowledge workers rests on three premises... Critics rightly concede X, yet this concession does not refute Y. The synthesis, then, is not whether but how.",
+     writing:"Write a 5-paragraph argumentative essay (300 words) on whether remote work should be the default.",
+     quiz:[
+       {q:"'Concession' in argument =",options:["surrender","acknowledging opponent's point","firing","passing the topic"],answer:1},
+       {q:"Best conclusion strategy:",options:["repeat thesis verbatim","extend or synthesize","introduce new argument","ask the reader"],answer:1},
+       {q:"'Refutation' =",options:["agreement","disproving a counter-argument","summary","introduction"],answer:1},
+     ]},
+    {kind:"lesson",title:"Cohesion & Coherence",objectives:["Use referencing, substitution, and lexical chains"],
+     vocab:["cohesion","coherence","referent","anaphora","substitution"],
+     grammar:"Cohesion = surface ties (this, that, those, the former). Coherence = logical flow.",
+     reading:"The committee released its findings yesterday. These were widely anticipated, though the specifics — particularly the second recommendation — surprised many. The latter, in fact, contradicts an earlier report.",
+     writing:"Rewrite a paragraph to eliminate noun repetition using referencing.",
+     quiz:[
+       {q:"'The latter' refers to:",options:["the first item mentioned","the second item mentioned","all items","neither"],answer:1},
+       {q:"'Cohesion' is to surface as 'coherence' is to:",options:["grammar","logic/meaning","vocabulary","spelling"],answer:1},
+       {q:"Substitution example: 'I have a red one.' Here 'one' replaces:",options:["a verb","an entire clause","a noun phrase","an adverb"],answer:2},
+     ]},
+    {kind:"lesson",title:"Formal Register & Precision",objectives:["Avoid contractions, idioms, vague words"],
+     vocab:["delineate","elucidate","underscore","ascertain","stipulate"],
+     grammar:"Formal: full forms, Latinate vocabulary (commence > start; ascertain > find out), no phrasal verbs (investigate > look into).",
+     reading:"The report seeks to elucidate the scope of the breach, delineate responsibilities, and stipulate the corrective measures required. It is yet to be ascertained whether further parties were involved.",
+     writing:"Rewrite a casual 100-word email in formal register.",
+     quiz:[
+       {q:"Most formal: ",options:["look into","investigate","check out","go over"],answer:1},
+       {q:"'Stipulate' =",options:["suggest vaguely","specify formally","deny","approve"],answer:1},
+       {q:"'Elucidate' =",options:["confuse","make clear","summarize","translate"],answer:1},
+     ]},
+    {kind:"lesson",title:"Reports: Structure & Headings",objectives:["Format professional reports with sections and headings"],
+     vocab:["executive summary","findings","recommendations","appendix","annex"],
+     grammar:"Standard sections: Executive Summary → Background → Methodology → Findings → Recommendations → Appendices.",
+     reading:"Executive Summary: This report assesses Q3 performance. Findings indicate a 12% revenue decline driven primarily by supply-chain disruption. Recommendations include diversification of suppliers and revised inventory thresholds.",
+     writing:"Write a 200-word report on a recent project using formal structure with at least 3 headings.",
+     quiz:[
+       {q:"Executive summary should be:",options:["the longest section","a brief overview at the start","a list of recommendations","an appendix"],answer:1},
+       {q:"'Annex' is similar to:",options:["chapter","appendix","footnote","title page"],answer:1},
+       {q:"Heading style: ",options:["A complete sentence with a verb.","Concise noun phrase","A question?","An exclamation!"],answer:1},
+     ]},
+    {kind:"lesson",title:"Avoiding Vagueness & Wordiness",objectives:["Cut redundancy","Replace abstractions with concrete language"],
+     vocab:["concise","verbose","redundant","succinct","tautological"],
+     grammar:"Cut: 'in order to' → 'to'; 'due to the fact that' → 'because'; 'at this point in time' → 'now'.",
+     reading:"The original draft was verbose and tautological. The revised version is succinct: where the first said 'in the event that, due to unforeseen circumstances, the meeting must be postponed,' the second simply said 'if we must postpone the meeting.'",
+     writing:"Take a 200-word paragraph and cut it to 100 words preserving meaning.",
+     quiz:[
+       {q:"Most concise: ",options:["due to the fact that","owing to the fact that","because","in light of the fact that"],answer:2},
+       {q:"'Tautological' =",options:["surprising","redundantly repetitive","incorrect","elegant"],answer:1},
+       {q:"Replace 'utilize':",options:["employ","use","make use of","leverage"],answer:1},
+     ]},
+    {kind:"review",title:"Week 6 Review",focus:"Take last week's argumentative essay and revise it for cohesion, register, and concision."},
+    {kind:"assessment",title:"Week 6 Assessment",description:"Formal writing principles.",quiz:[
+      {q:"Best concession marker:",options:["because","while it is true that","and","so"],answer:1},
+      {q:"Most formal:",options:["start","kick off","commence","get going"],answer:2},
+      {q:"Cohesion device 'the former / the latter' refers to:",options:["future events","first / second mentioned","good / bad","old / new"],answer:1},
+      {q:"'Stipulate' = ",options:["specify formally","guess","agree","request"],answer:0},
+      {q:"Concise: ",options:["due to the fact that","because","in view of the fact that","owing to the fact that"],answer:1},
+      {q:"Executive summary appears:",options:["at the end","at the start","in appendix","as a footnote"],answer:1},
+      {q:"'Verbose' =",options:["concise","wordy","loud","silent"],answer:1},
+    ]},
+  ]},
+  {week:7,phase:"C1 Foundation",title:"Listening & Speaking: Fluency",color:"#10b981",days:[
+    {kind:"lesson",title:"Connected Speech: Linking & Elision",objectives:["Recognize how words blend in fast speech"],
+     vocab:["liaison","elision","assimilation","intrusion","schwa"],
+     grammar:"Linking: 'an_apple' (consonant→vowel). Elision: 'next door' → 'nex(t) door'. Schwa /ə/ replaces unstressed vowels.",
+     reading:"Try saying: 'I'm gonna get a cuppa coffee at the end of the day.' Native speech compresses 'going to' → 'gonna', 'cup of' → 'cuppa', and reduces 'the' to /ðə/.",
+     writing:"Find a 1-minute clip of a podcast in English. Transcribe it word-for-word. Identify 5 instances of connected speech.",
+     quiz:[
+       {q:"'Gonna' is reduction of:",options:["going to","got to","gone to","go on"],answer:0},
+       {q:"'Schwa' /ə/ appears in:",options:["stressed syllables only","unstressed syllables","all vowels","consonants"],answer:1},
+       {q:"'Elision' =",options:["adding sounds","dropping sounds","stressing sounds","translating sounds"],answer:1},
+     ]},
+    {kind:"lesson",title:"Sentence Stress & Rhythm",objectives:["Stress content words; reduce function words"],
+     vocab:["content word","function word","stress-timed","syllable-timed","intonation"],
+     grammar:"English is stress-timed. Stress content words; reduce function words to schwa.",
+     reading:"DOCtors and NURses TREAT paTIENTS in HOSpitals. Practice tapping the rhythm.",
+     writing:"Mark stress in 5 sentences from a news article. Read aloud emphasizing only the stressed words.",
+     quiz:[
+       {q:"Function word:",options:["doctor","treat","the","patient"],answer:2},
+       {q:"English is:",options:["syllable-timed","stress-timed","tone-timed","untimed"],answer:1},
+       {q:"Usually NOT stressed:",options:["nouns","main verbs","auxiliaries","adjectives"],answer:2},
+     ]},
+    {kind:"lesson",title:"Intonation Patterns",objectives:["Use rising/falling intonation appropriately"],
+     vocab:["rising tone","falling tone","fall-rise","yes/no question","wh-question"],
+     grammar:"Falling tone: statements, wh-questions, commands. Rising tone: yes/no questions. Fall-rise: uncertainty, politeness.",
+     reading:"Try: 'Where are you GOing?' (falling — wh-question). 'Are you LEAVing?' (rising — yes/no). 'Well, I SUPPose...' (fall-rise).",
+     writing:"Record yourself saying 5 sentences with the wrong intonation, then correctly.",
+     quiz:[
+       {q:"'Are you ready?' typically uses:",options:["falling tone","rising tone","monotone","stressed monotone"],answer:1},
+       {q:"'Where do you live?' uses:",options:["rising tone","falling tone","fall-rise","rise-fall"],answer:1},
+       {q:"Fall-rise often signals:",options:["certainty","command","uncertainty/politeness","anger"],answer:2},
+     ]},
+    {kind:"lesson",title:"Fillers & Hesitation Devices",objectives:["Use natural fillers to maintain fluency while thinking"],
+     vocab:["well","you know","I mean","let me think","what I'm trying to say is"],
+     grammar:"Strategic fillers buy time and sound natural. Avoid 'um/uh' overuse.",
+     reading:"Well, I mean, the way I see it — and let me think how to phrase this — what I'm trying to say is that timing matters more than budget here.",
+     writing:"Record a 1-minute spontaneous answer to: 'What's your view on remote work?' Use 3+ filler phrases naturally.",
+     quiz:[
+       {q:"Best filler for buying time formally:",options:["um","you know","Let me think for a moment","like"],answer:2},
+       {q:"'I mean' is used to:",options:["disagree","clarify or rephrase","ask a question","end a topic"],answer:1},
+       {q:"Overusing 'um/uh' makes you sound:",options:["fluent","uncertain/unprepared","confident","polite"],answer:1},
+     ]},
+    {kind:"lesson",title:"Discussion Phrases (Agreement, Disagreement)",objectives:["Express opinions diplomatically"],
+     vocab:["I see your point, but","I'm inclined to agree","with respect","I beg to differ","that's a fair point"],
+     grammar:"Diplomatic disagreement softens with concession + 'but/however/yet'.",
+     reading:"I see your point about cost, and that's a fair concern, but I'm inclined to think timing is the bigger issue. With respect, I'd suggest we revisit the schedule before the budget.",
+     writing:"Write a 200-word dialogue between two people respectfully disagreeing.",
+     quiz:[
+       {q:"'I beg to differ' = ",options:["I agree completely","I disagree (formally)","I have no opinion","I will leave"],answer:1},
+       {q:"'With respect, ...' usually precedes:",options:["agreement","disagreement","a joke","a request"],answer:1},
+       {q:"Most diplomatic disagreement:",options:["No, you're wrong.","I disagree.","I see your point, but I'm not sure I agree.","That's nonsense."],answer:2},
+     ]},
+    {kind:"review",title:"Week 7 Review",focus:"Watch a 5-minute TED talk twice — once focusing on stress, once on intonation. Mimic 3 sentences."},
+    {kind:"assessment",title:"Week 7 Assessment",description:"Pronunciation and discussion language.",quiz:[
+      {q:"'Gonna' = ",options:["got to","going to","want to","have to"],answer:1},
+      {q:"Stressed in 'I want to GO home':",options:["I, want, to, go, home","GO and home","to and home","I and want"],answer:1},
+      {q:"Yes/no question typically takes:",options:["falling tone","rising tone","monotone","stressed fall"],answer:1},
+      {q:"Diplomatic filler:",options:["um","Let me think","like","whatever"],answer:1},
+      {q:"'I'm inclined to agree' =",options:["I disagree","I agree somewhat","I refuse","I'll think about it"],answer:1},
+      {q:"Schwa /ə/ replaces:",options:["stressed vowels","unstressed vowels","consonants","all vowels"],answer:1},
+      {q:"'With respect' precedes:",options:["agreement","polite disagreement","applause","a question"],answer:1},
+    ]},
+  ]},
+  {week:8,phase:"C1 → C2 Bridge",title:"Nuance, Register & Style",color:"#f59e0b",days:[
+    {kind:"lesson",title:"Connotation vs Denotation",objectives:["Distinguish neutral, positive, negative shades of synonyms"],
+     vocab:["thrifty (+) vs stingy (−)","assertive (+) vs aggressive (−)","slim (+) vs scrawny (−)","curious (+) vs nosy (−)","frank (+) vs blunt (−)"],
+     grammar:"Synonyms rarely match exactly. Word choice signals attitude.",
+     reading:"Calling a colleague 'frank' suggests honesty; calling them 'blunt' suggests rudeness. The reporter chose 'assertive', not 'aggressive' — signaling sympathy with the executive's stance.",
+     writing:"For 5 neutral words (e.g., 'thin'), list a positive and a negative synonym each.",
+     quiz:[
+       {q:"Positive: ",options:["stingy","thrifty","miserly","tight-fisted"],answer:1},
+       {q:"'Childish' connotes:",options:["innocence (positive)","immaturity (negative)","youth (neutral)","wisdom"],answer:1},
+       {q:"Most flattering:",options:["scrawny","skinny","slim","emaciated"],answer:2},
+     ]},
+    {kind:"lesson",title:"Euphemism & Dysphemism",objectives:["Recognize softening and harsh language"],
+     vocab:["euphemism","dysphemism","doublespeak","sugar-coat","minced words"],
+     grammar:"Euphemism softens ('passed away' for 'died'). Dysphemism intensifies. Doublespeak deceives.",
+     reading:"The press release was a masterclass in doublespeak: 'workforce optimization' meant layoffs; 'enhanced interrogation' obscured the practice it described.",
+     writing:"Find 5 euphemisms in news headlines and translate each into direct language.",
+     quiz:[
+       {q:"'Passed away' is a:",options:["dysphemism","euphemism","doublespeak only","dead metaphor"],answer:1},
+       {q:"'Doublespeak' is designed to:",options:["clarify","obscure or deceive","joke","compliment"],answer:1},
+       {q:"'Let go' (employment) =",options:["promoted","fired (euphemistically)","retired voluntarily","transferred"],answer:1},
+     ]},
+    {kind:"lesson",title:"Irony, Sarcasm, Understatement",objectives:["Recognize and use figurative tonal devices"],
+     vocab:["irony","sarcasm","understatement","hyperbole","litotes"],
+     grammar:"Irony: gap between literal and intended meaning. Litotes (understatement): 'not bad' = excellent.",
+     reading:"It was, to put it mildly, a disaster — though the CEO described the outcome as 'not entirely as planned'. The sarcasm in the staff's response ('Oh, brilliant, just brilliant') was hard to miss.",
+     writing:"Convert 5 direct statements to understatement.",
+     quiz:[
+       {q:"'Not bad at all' (litotes) usually means:",options:["mediocre","very good","terrible","uncertain"],answer:1},
+       {q:"Sarcasm differs from irony in that it:",options:["is always written","intends to mock","is figurative","uses metaphor"],answer:1},
+       {q:"Hyperbole is:",options:["understatement","exaggeration","negation","literal speech"],answer:1},
+     ]},
+    {kind:"lesson",title:"Register Shifts: Code-switching",objectives:["Move fluently between formal and informal registers"],
+     vocab:["formal","informal","colloquial","register","audience"],
+     grammar:"Same content, different register. Register choice signals relationship and context.",
+     reading:"His email to the CEO was formal: 'I wished to bring to your attention...'. His Slack to the same person an hour later: 'btw — heads up on this'. Both are appropriate.",
+     writing:"Take one message and write it in 3 registers: very informal (text), neutral (email), very formal (letter).",
+     quiz:[
+       {q:"Most formal greeting:",options:["What's up?","Hey!","Hi there","I trust you are well."],answer:3},
+       {q:"'btw' is:",options:["formal","neutral","informal/colloquial","archaic"],answer:2},
+       {q:"Choosing register depends on:",options:["only topic","audience and context","only language","only time"],answer:1},
+     ]},
+    {kind:"lesson",title:"Figurative Language: Metaphor & Simile",objectives:["Recognize and craft fresh figurative comparisons"],
+     vocab:["metaphor","simile","extended metaphor","dead metaphor","mixed metaphor"],
+     grammar:"Simile uses 'like/as'. Metaphor asserts identity. Mixed metaphors confuse.",
+     reading:"Her speech was an extended metaphor of a ship navigating storms — fresh and apt, unlike the speaker before her, whose mixed metaphors drew chuckles.",
+     writing:"Write 5 fresh similes and 5 fresh metaphors about your daily routine.",
+     quiz:[
+       {q:"'Time is money' is a:",options:["simile","metaphor","litotes","euphemism"],answer:1},
+       {q:"Mixed metaphor: ",options:["He's a lion in battle.","It's like burning the candle at both ends.","We'll cross that bridge when we burn it.","Hope is a feather."],answer:2},
+       {q:"'Dead metaphor' = ",options:["new metaphor","metaphor we no longer notice as figurative","negative metaphor","false metaphor"],answer:1},
+     ]},
+    {kind:"review",title:"Week 8 Review",focus:"Rewrite a single paragraph in 3 registers and 2 tones (sincere, ironic)."},
+    {kind:"assessment",title:"Week 8 Assessment",description:"Style and nuance.",quiz:[
+      {q:"Negative connotation:",options:["thrifty","frugal","stingy","economical"],answer:2},
+      {q:"'Collateral damage' is a:",options:["technical term","euphemism/doublespeak","metaphor","simile"],answer:1},
+      {q:"'It's not the worst film I've ever seen' suggests:",options:["it's terrible","it's mediocre or decent","it's the best","uncertainty"],answer:1},
+      {q:"Most informal:",options:["I trust you are well","Hello","What's up?","Greetings"],answer:2},
+      {q:"Simile uses:",options:["is/are","like/as","metaphor","irony"],answer:1},
+      {q:"'Sugar-coat' = ",options:["criticize harshly","make sound nicer than it is","describe accurately","cover in sugar"],answer:1},
+      {q:"'Mince words' (negated) means:",options:["speaks bluntly/directly","lies","is silent","speaks formally"],answer:0},
+    ]},
+  ]},
+  {week:9,phase:"C2 Mastery",title:"Advanced Grammar: Subjunctive & Inversion",color:"#ef4444",days:[
+    {kind:"lesson",title:"Subjunctive Mood (Mandative)",objectives:["Use bare infinitive after 'demand', 'insist', 'require', 'recommend'"],
+     vocab:["mandative","subjunctive","insist","demand","recommend"],
+     grammar:"After verbs of demand/recommendation + that-clause: bare infinitive (no -s, no past). 'I demand that he leave.'",
+     reading:"The court ordered that he be detained. The committee recommended that the policy be reviewed and that all parties be notified.",
+     writing:"Write 5 sentences using mandative subjunctive after different reporting verbs.",
+     quiz:[
+       {q:"'I insist that she ___ present.'",options:["is","be","was","to be"],answer:1},
+       {q:"'It is crucial that he ___ on time.'",options:["arrives","arrive","arrived","to arrive"],answer:1},
+       {q:"Mandative subjunctive uses:",options:["past form","present form with -s","bare infinitive","to-infinitive"],answer:2},
+     ]},
+    {kind:"lesson",title:"Subjunctive in 'Were'-Clauses",objectives:["Use 'were' for hypothetical (all persons)"],
+     vocab:["hypothetical","counterfactual","were-subjunctive","as if","as though"],
+     grammar:"'If I were you', 'as if she were lying'. 'Were' (not 'was') in formal English for hypothetical contexts, all persons.",
+     reading:"If she were here, she'd settle this in minutes. He spoke as though he were certain, but the records suggest otherwise — and were the documents to surface, his story would unravel.",
+     writing:"Write 5 sentences with 'if I were', 'as if he were', 'I wish she were'.",
+     quiz:[
+       {q:"Formal: 'If I ___ you, I'd accept.'",options:["was","were","had been","would be"],answer:1},
+       {q:"'I wish I ___ younger.'",options:["was","were","am","be"],answer:1},
+       {q:"'He acted as if he ___ in charge.'",options:["is","was","were","be"],answer:2},
+     ]},
+    {kind:"lesson",title:"Inversion in Conditionals",objectives:["Use 'Were/Had/Should' inversion to omit 'if'"],
+     vocab:["inversion","conditional","formal","literary","rhetorical"],
+     grammar:"'If I had known' → 'Had I known'. 'If you should need...' → 'Should you need...'.",
+     reading:"Should the situation deteriorate, immediate evacuation is to be assumed. Had we anticipated the scale, additional resources would have been allocated.",
+     writing:"Convert 5 'if' conditionals to inverted forms.",
+     quiz:[
+       {q:"'If I had known' → ",options:["Knew I","Had I known","Did I know","Would I have known"],answer:1},
+       {q:"'If you should need help' → ",options:["Should you need help","Need you should help","You should need help","If should you need"],answer:0},
+       {q:"'Were he to refuse' = ",options:["He refused","If he refused/were to refuse","He had refused","He must refuse"],answer:1},
+     ]},
+    {kind:"lesson",title:"Negative & Restrictive Inversion",objectives:["Master inversion after negative/restrictive openers"],
+     vocab:["seldom","rarely","never","no sooner","not only","only by","little"],
+     grammar:"After negative/restrictive adverbials in initial position, invert: 'Never have I seen...', 'Only by working together can we succeed', 'Little did she know...'",
+     reading:"Little did the founders realize the consequences of that early decision. Not only did the policy fail, but its repeal also proved contentious.",
+     writing:"Write 5 sentences beginning with negative/restrictive adverbials, with proper inversion.",
+     quiz:[
+       {q:"'Not only ___ late, ___ unprepared.'",options:["he was / he was also","was he / he was also","was he / but he was also","he was / but was he"],answer:2},
+       {q:"'Only when the data arrived ___ proceed.'",options:["we could","could we","we did","did we could"],answer:1},
+       {q:"'Little ___ that the deal was over.'",options:["she knew","did she know","knew she","knew she did"],answer:1},
+     ]},
+    {kind:"lesson",title:"Participle Clauses & Reduced Relatives",objectives:["Replace full clauses with participial phrases"],
+     vocab:["participle","present participle","past participle","reduced relative","absolute construction"],
+     grammar:"Reduced relative: 'The book that was written by X' → 'The book written by X'. Participle clauses: 'Having finished, she left.'",
+     reading:"Having reviewed the evidence, the panel issued its findings. The report, prepared in haste, contained errors; the data, gathered over six months, will require revalidation.",
+     writing:"Reduce 5 sentences with relative clauses to participle clauses.",
+     quiz:[
+       {q:"'The report which was published yesterday' (reduced):",options:["The report publish yesterday","The report published yesterday","The report publishing yesterday","Which report yesterday"],answer:1},
+       {q:"'After she had finished, she left' (participle):",options:["Finishing, she left","Having finished, she left","Finished, she left","To finish, she left"],answer:1},
+       {q:"Absolute construction: '___ being late, we left without him.'",options:["He","Him","His","It"],answer:0},
+     ]},
+    {kind:"review",title:"Week 9 Review",focus:"Take a 200-word formal text and identify every subjunctive, inversion, and reduced clause."},
+    {kind:"assessment",title:"Week 9 Assessment",description:"Advanced grammar mastery.",quiz:[
+      {q:"'I demand that he ___ here at 9.'",options:["is","be","was","to be"],answer:1},
+      {q:"'If I ___ you, I would accept.' (formal)",options:["was","were","am","had been"],answer:1},
+      {q:"Inverted: 'Had I known' = ",options:["I had known","If I had known","I would have known","Knew I"],answer:1},
+      {q:"'Never ___ such a thing.'",options:["I have seen","have I seen","I had seen","did I see"],answer:1},
+      {q:"'The book ___ on Monday is here.'",options:["releasing","released","to release","release"],answer:1},
+      {q:"'Only when she left ___ the truth.'",options:["he learned","did he learn","learned he","he did learn"],answer:1},
+      {q:"'Should you require assistance' = ",options:["You should require","If you should require","You must require","Require should you"],answer:1},
+    ]},
+  ]},
+  {week:10,phase:"C2 Mastery",title:"Idiomatic Range & Cultural Nuance",color:"#ef4444",days:[
+    {kind:"lesson",title:"Proverbs & Sayings",objectives:["Recognize 30+ common English proverbs"],
+     vocab:["a stitch in time saves nine","the early bird catches the worm","don't count your chickens","actions speak louder than words","a leopard can't change its spots"],
+     grammar:"Proverbs are fixed expressions encoding cultural wisdom. Often elliptical and metaphorical.",
+     reading:"He insisted he had reformed, but a leopard can't change its spots — and his actions spoke far louder than his words. Counting chickens before they hatch had cost him dearly before.",
+     writing:"Match 10 proverbs to situations from your week and explain how each applies.",
+     quiz:[
+       {q:"'A stitch in time saves nine' means:",options:["sewing is important","fixing problems early prevents bigger ones","time is precious","always be punctual"],answer:1},
+       {q:"'Actions speak louder than words' =",options:["speak loudly","what people do matters more than what they say","noise wins arguments","be quiet"],answer:1},
+       {q:"'Don't count your chickens before they hatch' =",options:["chickens are valuable","don't assume success prematurely","raise chickens","be patient with eggs"],answer:1},
+     ]},
+    {kind:"lesson",title:"Allusions: Literary & Historical",objectives:["Recognize references to Shakespeare, the Bible, mythology"],
+     vocab:["Achilles' heel","Pyrrhic victory","to be or not to be","the writing on the wall","Catch-22"],
+     grammar:"Allusions invoke shared knowledge. 'His Achilles' heel' (mythology — fatal weakness).",
+     reading:"The merger was a Pyrrhic victory: they won the bid, but the cost gutted the firm. The writing was on the wall well before the announcement.",
+     writing:"Use 5 allusions in original sentences referencing the situations they describe.",
+     quiz:[
+       {q:"'Achilles' heel' =",options:["a strong point","a single fatal weakness","a foot injury","a war wound"],answer:1},
+       {q:"'Pyrrhic victory' =",options:["overwhelming win","win at devastating cost","lucky win","easy win"],answer:1},
+       {q:"'Catch-22' =",options:["a fishing term","a paradoxical, no-win situation","a number 22","a kind of trap"],answer:1},
+     ]},
+    {kind:"lesson",title:"British vs American English",objectives:["Recognize lexical, spelling, and grammatical differences"],
+     vocab:["lift/elevator","boot/trunk","queue/line","pavement/sidewalk","biscuit/cookie"],
+     grammar:"Spelling: -our (BrE) / -or (AmE). Past forms: 'learnt/learned'. BrE collective nouns plural ('the team are'), AmE singular.",
+     reading:"He took the lift up to the office, queued at the lobby, and grabbed a biscuit. (BrE) — He took the elevator up, stood in line, and grabbed a cookie. (AmE)",
+     writing:"Translate 10 BrE sentences into AmE and vice versa.",
+     quiz:[
+       {q:"AmE 'truck' = BrE:",options:["van","lorry","wagon","carriage"],answer:1},
+       {q:"BrE 'pavement' = AmE:",options:["road","sidewalk","highway","lane"],answer:1},
+       {q:"BrE: 'The team ___ playing well.'",options:["is","are (collective plural in BrE)","be","has"],answer:1},
+     ]},
+    {kind:"lesson",title:"Cultural References & Pragmatics",objectives:["Understand implied meaning beyond the literal"],
+     vocab:["pragmatics","implicature","presupposition","speech act","indirect"],
+     grammar:"Pragmatics: meaning in context. 'Could you pass the salt?' is a request. Native speakers infer constantly.",
+     reading:"Her email ended 'Best regards' — formal but not warm. The shift from 'love' to 'best regards' over the past month was noted by everyone in the office. The implicature was unmistakable.",
+     writing:"Identify 5 things you've said or heard recently where the literal differed from the intended meaning.",
+     quiz:[
+       {q:"'Can you pass the salt?' is a:",options:["question about ability","polite request","challenge","complaint"],answer:1},
+       {q:"'Implicature' = ",options:["literal meaning","implied meaning beyond what is said","spelling rule","grammar rule"],answer:1},
+       {q:"If a host says 'It's getting late' to a guest, the likely implicature is:",options:["confirming time","asking the time","subtly suggesting the guest leave","complaining about lateness"],answer:2},
+     ]},
+    {kind:"lesson",title:"Tone in Email & Workplace",objectives:["Read between the lines of business communication"],
+     vocab:["per my last email","as discussed","for your awareness","circle back","as soon as possible"],
+     grammar:"Workplace shorthand has subtext. 'Per my last email' (you missed it). 'For your awareness' (you should already know).",
+     reading:"The email was technically polite: 'Per my last email, the deadline is Friday. Circling back on the missing items as soon as possible is appreciated.' But every phrase signaled frustration.",
+     writing:"Take a passive-aggressive email phrase and rewrite it directly without losing professionalism.",
+     quiz:[
+       {q:"'Per my last email' often signals:",options:["a friendly reminder","frustration that you missed it","a new topic","an apology"],answer:1},
+       {q:"'Circle back' usually means:",options:["never address it","return to the topic later","rotate the topic","ignore"],answer:1},
+       {q:"'For your awareness' implies:",options:["this is new info","you should already know this","act on this","ignore this"],answer:1},
+     ]},
+    {kind:"review",title:"Week 10 Review",focus:"Watch one episode of a British and an American show. Note 10 differences in vocabulary or accent."},
+    {kind:"assessment",title:"Week 10 Assessment",description:"Idiomatic and cultural fluency.",quiz:[
+      {q:"'The early bird catches the worm' =",options:["nature lesson","be early to succeed","birds are fast","morning is best"],answer:1},
+      {q:"'Achilles' heel' = ",options:["weak point","strength","ankle injury","shoe size"],answer:0},
+      {q:"BrE 'queue' = AmE:",options:["row","line","rank","stack"],answer:1},
+      {q:"'Could you pass the salt?' is a:",options:["literal question","polite request","challenge","complaint"],answer:1},
+      {q:"'Per my last email' usually signals:",options:["warmth","friendly reminder","frustration","apology"],answer:2},
+      {q:"'Catch-22' = ",options:["winning move","no-win paradox","small mistake","great deal"],answer:1},
+      {q:"'Actions speak louder than words' = ",options:["be loud","behavior matters more than promises","shout to be heard","words are useless"],answer:1},
+    ]},
+  ]},
+  {week:11,phase:"C2 Mastery",title:"Persuasion, Argumentation & Rhetoric",color:"#ef4444",days:[
+    {kind:"lesson",title:"Ethos, Pathos, Logos",objectives:["Recognize the three classical appeals"],
+     vocab:["ethos","pathos","logos","credibility","appeal"],
+     grammar:"Ethos: appeal to credibility. Pathos: appeal to emotion. Logos: appeal to logic. Persuasive writing balances all three.",
+     reading:"Her speech opened with ethos (her credentials), pivoted to pathos (a story of one affected family), and closed with logos (the comparative data).",
+     writing:"Find a famous speech. Identify and quote one example of each appeal.",
+     quiz:[
+       {q:"'As a survivor myself...' = ",options:["pathos only","ethos (credibility through experience)","logos","fallacy"],answer:1},
+       {q:"'The data clearly demonstrates...' = ",options:["ethos","pathos","logos","ethos and pathos"],answer:2},
+       {q:"'Imagine losing everything overnight...' = ",options:["logos","ethos","pathos","neutral"],answer:2},
+     ]},
+    {kind:"lesson",title:"Rhetorical Devices: Triads & Anaphora",objectives:["Use repetition for rhetorical impact"],
+     vocab:["anaphora","epistrophe","tricolon","parallelism","antithesis"],
+     grammar:"Anaphora: repeat at start. Tricolon: rule of three. Antithesis: opposition.",
+     reading:"We will not yield, we will not retreat, we will not surrender. The choice is not between safety and freedom; it is between courage and complacency.",
+     writing:"Write a 100-word persuasive paragraph using anaphora and a tricolon.",
+     quiz:[
+       {q:"'I came, I saw, I conquered' = ",options:["anaphora","tricolon","antithesis","rhyme"],answer:1},
+       {q:"Anaphora repeats:",options:["at the end","at the start","in the middle","randomly"],answer:1},
+       {q:"'Not X, but Y' = ",options:["antithesis","anaphora","tricolon","litotes"],answer:0},
+     ]},
+    {kind:"lesson",title:"Rhetorical Questions & Hypophora",objectives:["Use questions strategically to direct thought"],
+     vocab:["rhetorical question","hypophora","aporia","engagement","leading"],
+     grammar:"Rhetorical question expects no answer. Hypophora poses and immediately answers.",
+     reading:"What kind of society allows this? One that has lost its conscience. Should we accept it? We cannot. Will we act? We must.",
+     writing:"Open a 100-word paragraph with hypophora and conclude with a rhetorical question.",
+     quiz:[
+       {q:"Rhetorical question expects:",options:["a long answer","no answer (or assumed answer)","a yes/no","data"],answer:1},
+       {q:"Hypophora is:",options:["question + immediate answer by the speaker","question with no answer","two opposing questions","fear of speaking"],answer:0},
+       {q:"'Who would tolerate such injustice?' =",options:["literal question","rhetorical question","hypophora","command"],answer:1},
+     ]},
+    {kind:"lesson",title:"Concession & Refutation Tactics",objectives:["Strengthen arguments by addressing the strongest counter-argument"],
+     vocab:["steel-man","straw-man","concede","refute","address the strongest objection"],
+     grammar:"Steel-manning = restating the opponent's argument in its strongest form before refuting.",
+     reading:"Critics rightly observe that the policy increases short-term costs — a real concern. Yet this concession does not refute the longer-term gains.",
+     writing:"Pick a position. Steel-man the opposite view in 50 words, then refute it in 50.",
+     quiz:[
+       {q:"'Steel-manning' = ",options:["weakening opponent's argument","stating opponent's view in its strongest form","ignoring opponents","personal attack"],answer:1},
+       {q:"Best refutation:",options:["ad hominem","straw man","addressing the strongest objection","ignoring counter-arguments"],answer:2},
+       {q:"Concede points that:",options:["are central to the argument","are minor or undeniable","support your case","you don't understand"],answer:1},
+     ]},
+    {kind:"lesson",title:"Closing with Impact: The Memorable Line",objectives:["Craft endings that resonate"],
+     vocab:["call to action","epigram","aphorism","punchline","denouement"],
+     grammar:"Strong closings: call to action, aphorism, callback. Avoid trailing off.",
+     reading:"He closed with a callback to his opening image — the empty chair — and a single aphorism: 'We are remembered not for what we kept, but for what we gave.'",
+     writing:"Write 3 alternative endings to a speech: call-to-action, aphorism, callback. Pick the strongest.",
+     quiz:[
+       {q:"'Aphorism' = ",options:["a long story","a brief, memorable saying","a question","a joke"],answer:1},
+       {q:"'Call to action' urges the audience to:",options:["sit silently","do something specific","agree","leave"],answer:1},
+       {q:"Best closing technique:",options:["trail off","introduce new topic","callback to opening with resolution","apologize"],answer:2},
+     ]},
+    {kind:"review",title:"Week 11 Review",focus:"Read or watch one famous speech (King, Churchill, etc.). Identify 5 rhetorical devices in it."},
+    {kind:"assessment",title:"Week 11 Assessment",description:"Rhetoric and persuasion.",quiz:[
+      {q:"Appeal to emotion = ",options:["ethos","pathos","logos","kairos"],answer:1},
+      {q:"'I came, I saw, I conquered' = ",options:["antithesis","tricolon","anaphora","litotes"],answer:1},
+      {q:"Rhetorical question expects:",options:["a sincere answer","no answer or assumed answer","a number","applause"],answer:1},
+      {q:"'Steel-manning' = ",options:["weakening","strengthening opponent's view before refuting","ad hominem","appeal to authority"],answer:1},
+      {q:"'Aphorism' = ",options:["fable","short memorable saying","rebuttal","anecdote"],answer:1},
+      {q:"Best refutation:",options:["personal attack","straw man","engaging strongest counter-argument","evasion"],answer:2},
+      {q:"Anaphora = ",options:["repetition at end","repetition at start","no repetition","random repetition"],answer:1},
+    ]},
+  ]},
+  {week:12,phase:"C2 Mastery",title:"Integration, Output & C2 Exam Simulation",color:"#ef4444",days:[
+    {kind:"lesson",title:"C2 Reading: Long-Form Comprehension",objectives:["Process and respond to a 1500-word academic text"],
+     vocab:["paraphrase","summarize","infer","evaluate","critique"],
+     grammar:"C2 reading tests: gist, detail, inference, attitude, vocabulary in context, gapped text reconstruction.",
+     reading:"Read any one long-form essay (≥1500 words) from The Economist, The Atlantic, or Aeon. Summarize the thesis in one sentence, the three main supporting points in one sentence each, and the author's tone in two adjectives.",
+     writing:"Write a 200-word critical response: where do you agree, where do you push back, and what's missing?",
+     quiz:[
+       {q:"Best first reading strategy for a long essay:",options:["read every word slowly","skim for gist","memorize","translate sentence-by-sentence"],answer:1},
+       {q:"'Critique' (verb) = ",options:["criticize harshly","review/evaluate","delete","publish"],answer:1},
+       {q:"'Infer' = ",options:["state directly","deduce from indirect evidence","guess randomly","translate"],answer:1},
+     ]},
+    {kind:"lesson",title:"C2 Writing: Discursive Essay",objectives:["Write a 350-word balanced argument essay"],
+     vocab:["thesis statement","topic sentence","transition","synthesis","concession"],
+     grammar:"C2 essay: introduction with hook + thesis; 2-3 body paragraphs; counter-argument with concession + refutation; conclusion that synthesizes.",
+     reading:"Topic to write on: 'In the age of AI, will critical thinking become more or less important?' (350 words, balanced argument, formal register, with concession.)",
+     writing:"Write the essay. Include: a clear thesis, two body paragraphs with topic sentences, a concession-plus-refutation, and a synthesizing conclusion.",
+     quiz:[
+       {q:"Best thesis statement structure:",options:["a question","vague generalization","a specific arguable claim","a quote"],answer:2},
+       {q:"Synthesis in conclusion =",options:["restate intro","draw together threads, extend implication","introduce new argument","apologize"],answer:1},
+       {q:"Concession should be:",options:["central to opponent's strongest point","trivial only","false","ignored"],answer:0},
+     ]},
+    {kind:"lesson",title:"C2 Listening: Lecture Comprehension",objectives:["Follow a 10-minute academic talk and take structured notes"],
+     vocab:["main idea","supporting detail","digression","signpost","summary"],
+     grammar:"Lecturers signpost structure: 'First/second/third', 'Now I'd like to turn to', 'In summary'. Train ear to catch these.",
+     reading:"Find a 10-15 min academic talk on YouTube. Listen ONCE. Write the thesis in one sentence and three supporting points without rewinding.",
+     writing:"After your one-listen notes, listen a second time. Compare: what did you miss?",
+     quiz:[
+       {q:"'In summary' is a:",options:["digression marker","signpost for the conclusion","rhetorical question","topic shift"],answer:1},
+       {q:"Best note-taking:",options:["transcribe verbatim","hierarchical: main points + details indented","only key vocabulary","ignore structure"],answer:1},
+       {q:"'Digression' = ",options:["a key argument","a side comment off the main topic","a definition","an example"],answer:1},
+     ]},
+    {kind:"lesson",title:"C2 Speaking: Extended Monologue",objectives:["Deliver a 3-minute coherent argument on a prompt"],
+     vocab:["coherence","fluency","lexical range","accuracy","pronunciation"],
+     grammar:"C2 speaking judged on: coherence, range, accuracy, fluency, pronunciation. Aim for natural, not perfect.",
+     reading:"Prompt: 'Some argue social media has weakened, not strengthened, public discourse. To what extent do you agree? Speak for 3 minutes.' Outline: thesis + 2 reasons + concession + conclusion.",
+     writing:"Record yourself answering. Listen back. Identify ONE area to improve and one strength.",
+     quiz:[
+       {q:"C2 speaking values most:",options:["zero errors","natural flow with few errors and rich range","fast speech","complex words only"],answer:1},
+       {q:"Best 3-min monologue structure:",options:["random thoughts","thesis + reasons + concession + conclusion","a story only","a definition"],answer:1},
+       {q:"'Lexical range' = ",options:["loud voice","variety and precision of vocabulary","speed","accent"],answer:1},
+     ]},
+    {kind:"lesson",title:"Putting It All Together: The C2 Mindset",objectives:["Sustain English-only thinking; self-correct in real time"],
+     vocab:["fluency plateau","active vocabulary","passive vocabulary","self-correction","language ego"],
+     grammar:"C2 isn't a finish line — it's a way of using English. Think in English. Read for pleasure in English. Catch your own slips.",
+     reading:"The plateau between C1 and C2 is real and frustrating. The breakthrough comes from input volume, not study volume.",
+     writing:"Write 200 words on what you'll do AFTER this 12-week course to keep growing. Be specific.",
+     quiz:[
+       {q:"Active vocabulary = ",options:["words you only recognize","words you use confidently in production","words in your dictionary","words you've heard once"],answer:1},
+       {q:"Best post-course growth strategy:",options:["stop using English","high-volume input + occasional output","more grammar drills","memorize more wordlists"],answer:1},
+       {q:"'Self-correction' is:",options:["a sign of failure","a sign of metalinguistic awareness/maturity","rude","unnecessary at C2"],answer:1},
+     ]},
+    {kind:"review",title:"Week 12 Review",focus:"Reread your week 1 writing samples. Note how far you've come and where you still want to grow."},
+    {kind:"assessment",title:"Final C2 Mock Assessment",description:"A composite test drawing on all 12 weeks.",quiz:[
+      {q:"'I demand that he ___ present.'",options:["is","be","was","to be"],answer:1},
+      {q:"'Had I known' = ",options:["I had known","If I had known","Knew I","I would know"],answer:1},
+      {q:"Most diplomatic disagreement:",options:["You're wrong.","I see your point, but I'm not entirely persuaded.","That's nonsense.","No way."],answer:1},
+      {q:"Steel-manning:",options:["weakening opponent","stating opponent's argument in strongest form","personal attack","evasion"],answer:1},
+      {q:"'Tacit' = ",options:["loud","unspoken/implied","rude","official"],answer:1},
+      {q:"'Pyrrhic victory' = ",options:["easy win","win at devastating cost","lucky win","false win"],answer:1},
+      {q:"Best closing for a persuasive speech:",options:["trail off","callback or call to action","apology","new topic"],answer:1},
+      {q:"C2 fluency emphasizes:",options:["zero errors","natural range and accuracy with self-correction","speed only","complex words"],answer:1},
+      {q:"'Per my last email' often connotes:",options:["warmth","polite reminder","frustration","humor"],answer:2},
+      {q:"Anaphora = ",options:["repetition at start of consecutive clauses","repetition at end","no repetition","metaphor"],answer:0},
+    ]},
+  ]},
+];
+
+/* ===== STATE ===== */
+const STORAGE_KEY = "english_c2_dashboard_v1";
+const TOTAL_DAYS = CURRICULUM.length * 7;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return blankState();
+    const s = JSON.parse(raw);
+    s.completed = s.completed || {};
+    s.scores = s.scores || {};
+    s.completionDates = s.completionDates || {};
+    s.activeWeek = s.activeWeek || 1;
+    s.activeDay = s.activeDay || 0;
+    s.startDate = s.startDate || new Date().toISOString().slice(0,10);
+    s.lang = s.lang || (navigator.language && navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
+    s.welcomed = s.welcomed === true;
+    return s;
+  } catch (e) {
+    return blankState();
+  }
+}
+function blankState() {
+  return {
+    completed: {},
+    scores: {},
+    completionDates: {},
+    activeWeek: 1,
+    activeDay: 0,
+    startDate: new Date().toISOString().slice(0,10),
+    lang: navigator.language && navigator.language.toLowerCase().startsWith("es") ? "es" : "en",
+    welcomed: false,
+  };
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function dayKey(week, day) { return `w${week}d${day}`; }
+function isDone(week, day) { return !!state.completed[dayKey(week, day)]; }
+function markDone(week, day, score) {
+  const k = dayKey(week, day);
+  state.completed[k] = true;
+  if (typeof score === "number") state.scores[k] = score;
+  state.completionDates[k] = new Date().toISOString().slice(0,10);
+  saveState();
+  render();
+}
+function unmarkDone(week, day) {
+  const k = dayKey(week, day);
+  delete state.completed[k];
+  delete state.scores[k];
+  delete state.completionDates[k];
+  saveState();
+  render();
+}
+function totalCompleted() { return Object.keys(state.completed).length; }
+function weekCompleted(week) {
+  let c = 0;
+  for (let i = 0; i < 7; i++) if (isDone(week, i)) c++;
+  return c;
+}
+function calcStreak() {
+  const dates = Object.values(state.completionDates).sort();
+  if (!dates.length) return 0;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const set = new Set(dates);
+  let streak = 0;
+  for (let d = new Date(today); ; d.setDate(d.getDate() - 1)) {
+    const iso = d.toISOString().slice(0,10);
+    if (set.has(iso)) streak++;
+    else break;
+    if (streak > 365) break;
+  }
+  return streak;
+}
+
+/* ===== I18N ===== */
+const I18N = {
+  en: {
+    appTitle: "English C2 in 12 Weeks",
+    appSubtitle: "Self-paced study institute · B2 → C1 → C2",
+    help: "Help",
+    import: "Import",
+    export: "Export",
+    reset: "Reset progress",
+    resume: "Resume today's lesson",
+    overallProgress: "Overall Progress",
+    daysCompleted: "Days completed",
+    mastery: "Mastery",
+    currentWeek: "Current week",
+    streak: "Streak",
+    weeks: "Weeks",
+    bridge: "Bridge",
+    studyCalendar: "Study Calendar",
+    calendarHint: "7 days × 12 weeks. Green = completed.",
+    phasePrefix: "Phase",
+    week: "Week",
+    daysComplete: "of 7 days complete",
+    objectives: "Learning objectives",
+    vocabulary: "Key vocabulary",
+    grammarConcept: "Grammar / Concept",
+    readingPassage: "Reading passage",
+    writingExercise: "Writing exercise",
+    quickQuiz: "Quick quiz",
+    focusSession: "Focus this session",
+    markReview: "Mark review complete",
+    undoCompletion: "Undo completion",
+    aboutAssessment: "About this assessment",
+    assessmentRule: "You must score ≥ 70% to mark this week complete.",
+    submitSave: "Submit & save score",
+    score: "Score",
+    passed: "passed",
+    keepPracticing: "keep practicing",
+    need: "need",
+    answerAll: "Answer every question first.",
+    dayComplete: "Day complete",
+    streakPlus: "streak +1",
+    belowPassing: "Score below passing — try again before marking complete.",
+    previousScore: "Previous score",
+    retakeImprove: "retake to improve.",
+    reviewComplete: "Review complete · streak +1",
+    reviewUnmarked: "Review unmarked",
+    progressReset: "Progress reset.",
+    confirmReset: "Reset all progress? This cannot be undone.",
+    confirmImport: "This will replace your current progress. Continue?",
+    importSuccess: "Progress imported.",
+    importFail: "Could not read that file.",
+    resumed: "Resumed",
+    allDone: "All 84 days complete. C2 achieved.",
+    welcomeTitle: "Welcome to your English C2 journey",
+    welcomeIntro: "A self-paced 12-week program (84 days) to take you from B2 to C2. Five lessons, one review, and one weekly assessment.",
+    welcomeHowTitle: "How it works:",
+    welcomeHow1: "Pick a day from the sidebar (or click Resume) and complete its lesson.",
+    welcomeHow2: "Each lesson has objectives, vocabulary, grammar, a reading passage, a writing task, and a quick quiz.",
+    welcomeHow3: "Submit the quiz to mark the day complete. Weekly assessments require ≥ 70%.",
+    welcomeHow4: "Your progress is saved in this browser. Use Export to back it up; Import to move it to another device.",
+    welcomeHow5: "Switch language with the EN/ES toggle in the top bar.",
+    getStarted: "Get started",
+    helpTitle: "How to use this dashboard",
+    help1: "Resume: jumps to your next incomplete day.",
+    help2: "Export: downloads your progress as a JSON file (backup).",
+    help3: "Import: loads a previously exported JSON file (move progress between devices).",
+    help4: "Reset: clears all progress permanently.",
+    help5: "EN / ES: switches the interface language. Lessons stay in English (that's the goal!).",
+    help6: "Sharing: just send the HTML file to anyone — it works offline, no install needed.",
+    close: "Close",
+    dayLabel: "Day",
+    reviewLabel: "Review",
+    testLabel: "Test",
+  },
+  es: {
+    appTitle: "Inglés C2 en 12 Semanas",
+    appSubtitle: "Curso autoguiado · B2 → C1 → C2",
+    help: "Ayuda",
+    import: "Importar",
+    export: "Exportar",
+    reset: "Reiniciar progreso",
+    resume: "Continuar lección de hoy",
+    overallProgress: "Progreso general",
+    daysCompleted: "Días completados",
+    mastery: "Dominio",
+    currentWeek: "Semana actual",
+    streak: "Racha",
+    weeks: "Semanas",
+    bridge: "Puente",
+    studyCalendar: "Calendario de estudio",
+    calendarHint: "7 días × 12 semanas. Verde = completado.",
+    phasePrefix: "Fase",
+    week: "Semana",
+    daysComplete: "de 7 días completados",
+    objectives: "Objetivos de aprendizaje",
+    vocabulary: "Vocabulario clave",
+    grammarConcept: "Gramática / Concepto",
+    readingPassage: "Pasaje de lectura",
+    writingExercise: "Ejercicio de escritura",
+    quickQuiz: "Cuestionario rápido",
+    focusSession: "Enfoque de esta sesión",
+    markReview: "Marcar repaso como completo",
+    undoCompletion: "Deshacer completado",
+    aboutAssessment: "Sobre esta evaluación",
+    assessmentRule: "Debes obtener ≥ 70% para completar la semana.",
+    submitSave: "Enviar y guardar puntaje",
+    score: "Puntaje",
+    passed: "aprobado",
+    keepPracticing: "sigue practicando",
+    need: "necesitas",
+    answerAll: "Responde todas las preguntas primero.",
+    dayComplete: "Día completado",
+    streakPlus: "racha +1",
+    belowPassing: "Puntaje insuficiente — inténtalo de nuevo antes de completar.",
+    previousScore: "Puntaje anterior",
+    retakeImprove: "vuelve a intentarlo para mejorar.",
+    reviewComplete: "Repaso completado · racha +1",
+    reviewUnmarked: "Repaso desmarcado",
+    progressReset: "Progreso reiniciado.",
+    confirmReset: "¿Reiniciar todo el progreso? No se puede deshacer.",
+    confirmImport: "Esto reemplazará tu progreso actual. ¿Continuar?",
+    importSuccess: "Progreso importado.",
+    importFail: "No se pudo leer ese archivo.",
+    resumed: "Continuando",
+    allDone: "84 días completados. ¡C2 logrado!",
+    welcomeTitle: "Bienvenido a tu camino al inglés C2",
+    welcomeIntro: "Un programa autoguiado de 12 semanas (84 días) para llevarte de B2 a C2. Cinco lecciones, un repaso y una evaluación semanal.",
+    welcomeHowTitle: "Cómo funciona:",
+    welcomeHow1: "Elige un día en la barra lateral (o haz clic en Continuar) y completa la lección.",
+    welcomeHow2: "Cada lección tiene objetivos, vocabulario, gramática, lectura, escritura y un cuestionario rápido.",
+    welcomeHow3: "Envía el cuestionario para marcar el día como completado. Las evaluaciones semanales requieren ≥ 70%.",
+    welcomeHow4: "Tu progreso se guarda en este navegador. Usa Exportar para respaldar; Importar para moverlo a otro dispositivo.",
+    welcomeHow5: "Cambia el idioma con el botón EN/ES en la barra superior.",
+    getStarted: "Comenzar",
+    helpTitle: "Cómo usar este panel",
+    help1: "Continuar: salta al próximo día incompleto.",
+    help2: "Exportar: descarga tu progreso como un archivo JSON (respaldo).",
+    help3: "Importar: carga un archivo JSON exportado (mueve el progreso entre dispositivos).",
+    help4: "Reiniciar: borra todo el progreso permanentemente.",
+    help5: "EN / ES: cambia el idioma de la interfaz. Las lecciones permanecen en inglés (¡ese es el objetivo!).",
+    help6: "Compartir: envía el archivo HTML a cualquier persona — funciona sin internet, sin instalar nada.",
+    close: "Cerrar",
+    dayLabel: "Día",
+    reviewLabel: "Repaso",
+    testLabel: "Examen",
+  },
+};
+function t(key) {
+  const dict = I18N[state && state.lang ? state.lang : "en"];
+  return (dict && dict[key]) || I18N.en[key] || key;
+}
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    el.textContent = t(key);
+  });
+  document.documentElement.lang = state.lang;
+  document.getElementById("langEn").classList.toggle("active", state.lang === "en");
+  document.getElementById("langEs").classList.toggle("active", state.lang === "es");
+}
+
+/* ===== RENDER ===== */
+let state = loadState();
+
+function render() {
+  applyI18n();
+  renderStats();
+  renderWeeks();
+  renderCalendar();
+  renderActiveWeek();
+}
+
+function renderStats() {
+  const c = totalCompleted();
+  document.getElementById("statDays").textContent = `${c} / ${TOTAL_DAYS}`;
+  const pct = Math.round((c / TOTAL_DAYS) * 100);
+  document.getElementById("statPct").textContent = `${pct}%`;
+  document.getElementById("statWeek").textContent = state.activeWeek;
+  document.getElementById("statStreak").textContent = `${calcStreak()}d`;
+  document.getElementById("overallBar").style.width = `${pct}%`;
+  const w = CURRICULUM[state.activeWeek - 1];
+  document.getElementById("phaseLabel").textContent = `${t("phasePrefix")}: ${w.phase}`;
+}
+
+function renderWeeks() {
+  const list = document.getElementById("weekList");
+  list.innerHTML = "";
+  CURRICULUM.forEach(w => {
+    const done = weekCompleted(w.week);
+    const el = document.createElement("div");
+    el.className = "week" + (state.activeWeek === w.week ? " active" : "");
+    el.style.borderLeft = `4px solid ${w.color}`;
+    el.innerHTML = `
+      <div class="row">
+        <div>
+          <div class="title">${t("week")} ${w.week}: ${w.title}</div>
+          <div class="phase">${w.phase}</div>
+        </div>
+        <span class="pill ${done === 7 ? "done" : ""}">${done}/7</span>
+      </div>
+    `;
+    el.onclick = () => { state.activeWeek = w.week; state.activeDay = 0; saveState(); render(); };
+    list.appendChild(el);
+  });
+}
+
+function renderCalendar() {
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+  const start = new Date(state.startDate);
+  for (let w = 0; w < 12; w++) {
+    for (let d = 0; d < 7; d++) {
+      const cell = document.createElement("div");
+      cell.className = "cal-cell";
+      const dayNum = w * 7 + d + 1;
+      const dt = new Date(start); dt.setDate(start.getDate() + (dayNum - 1));
+      const iso = dt.toISOString().slice(0,10);
+      const today = new Date().toISOString().slice(0,10);
+      if (isDone(w + 1, d)) cell.classList.add("done");
+      if (iso === today) cell.classList.add("today");
+      cell.innerHTML = `<span class="d">${dayNum}</span>`;
+      cell.title = `Day ${dayNum} · Week ${w+1} Day ${d+1} · ${iso}`;
+      cell.onclick = () => { state.activeWeek = w + 1; state.activeDay = d; saveState(); render(); };
+      cal.appendChild(cell);
+    }
+  }
+}
+
+function renderActiveWeek() {
+  const w = CURRICULUM[state.activeWeek - 1];
+  document.getElementById("weekBadge").textContent = `${t("week")} ${w.week}`;
+  document.getElementById("phaseBadge").textContent = w.phase;
+  document.getElementById("phaseBadge").style.background = w.color + "33";
+  document.getElementById("phaseBadge").style.borderColor = w.color;
+  document.getElementById("weekTitle").textContent = w.title;
+  const done = weekCompleted(w.week);
+  document.getElementById("weekProgressLabel").textContent = `${done} ${t("daysComplete")}`;
+  document.getElementById("weekBar").style.width = `${(done/7)*100}%`;
+
+  const tabs = document.getElementById("dayTabs");
+  tabs.innerHTML = "";
+  w.days.forEach((d, idx) => {
+    const tab = document.createElement("button");
+    tab.className = "day-tab";
+    if (state.activeDay === idx) tab.classList.add("active");
+    if (isDone(w.week, idx)) tab.classList.add("done");
+    const kindLabel = d.kind === "lesson" ? `${t("dayLabel")} ${idx+1}` : d.kind === "review" ? t("reviewLabel") : t("testLabel");
+    tab.innerHTML = `<span class="k">${d.kind}</span>${kindLabel}`;
+    tab.onclick = () => { state.activeDay = idx; saveState(); render(); };
+    tabs.appendChild(tab);
+  });
+
+  const day = w.days[state.activeDay];
+  const container = document.getElementById("lessonContent");
+  container.innerHTML = "";
+
+  if (day.kind === "lesson") renderLesson(container, w, state.activeDay, day);
+  else if (day.kind === "review") renderReview(container, w, state.activeDay, day);
+  else if (day.kind === "assessment") renderAssessment(container, w, state.activeDay, day);
+}
+
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+
+function renderLesson(container, week, dayIdx, day) {
+  const node = el(`
+    <div class="lesson">
+      <h3>${day.title}</h3>
+      <div class="section">
+        <h4>${t("objectives")}</h4>
+        <ul>${day.objectives.map(o => `<li>${o}</li>`).join("")}</ul>
+      </div>
+      <div class="section">
+        <h4>${t("vocabulary")}</h4>
+        <div class="vocab-chips">${day.vocab.map(v => `<span class="chip">${v}</span>`).join("")}</div>
+      </div>
+      <div class="section">
+        <h4>${t("grammarConcept")}</h4>
+        <p>${day.grammar}</p>
+      </div>
+      <div class="section">
+        <h4>${t("readingPassage")}</h4>
+        <p style="font-style:italic">${day.reading}</p>
+      </div>
+      <div class="section">
+        <h4>${t("writingExercise")}</h4>
+        <p>${day.writing}</p>
+      </div>
+      <div class="section">
+        <h4>${t("quickQuiz")}</h4>
+        <div id="quizArea"></div>
+        <div class="quiz-result" id="quizResult"></div>
+      </div>
+    </div>
+  `);
+  container.appendChild(node);
+  renderQuiz(node.querySelector("#quizArea"), node.querySelector("#quizResult"), day.quiz, week.week, dayIdx);
+}
+
+function renderReview(container, week, dayIdx, day) {
+  const done = isDone(week.week, dayIdx);
+  const node = el(`
+    <div class="lesson">
+      <h3>${day.title}</h3>
+      <div class="section">
+        <h4>${t("focusSession")}</h4>
+        <p>${day.focus}</p>
+      </div>
+      <div class="actions">
+        ${done
+          ? `<button class="btn danger" id="undoBtn">${t("undoCompletion")}</button>`
+          : `<button class="btn primary" id="doneBtn">${t("markReview")}</button>`}
+      </div>
+    </div>
+  `);
+  container.appendChild(node);
+  if (done) node.querySelector("#undoBtn").onclick = () => { unmarkDone(week.week, dayIdx); toast(t("reviewUnmarked")); };
+  else node.querySelector("#doneBtn").onclick = () => { markDone(week.week, dayIdx); toast(t("reviewComplete"), "success"); };
+}
+
+function renderAssessment(container, week, dayIdx, day) {
+  const node = el(`
+    <div class="lesson">
+      <h3>${day.title}</h3>
+      <div class="section">
+        <h4>${t("aboutAssessment")}</h4>
+        <p>${day.description} ${t("assessmentRule")}</p>
+      </div>
+      <div id="quizArea"></div>
+      <div class="quiz-result" id="quizResult"></div>
+    </div>
+  `);
+  container.appendChild(node);
+  renderQuiz(node.querySelector("#quizArea"), node.querySelector("#quizResult"), day.quiz, week.week, dayIdx, /*passing*/ 0.7);
+}
+
+function renderQuiz(area, resultEl, quiz, weekN, dayIdx, passing = 0.6) {
+  const k = dayKey(weekN, dayIdx);
+  const previousScore = state.scores[k];
+  const answers = new Array(quiz.length).fill(null);
+
+  area.innerHTML = "";
+  quiz.forEach((q, i) => {
+    const card = el(`
+      <div class="quiz-q">
+        <div class="q">${i+1}. ${q.q}</div>
+        <div class="options" data-i="${i}">
+          ${q.options.map((o, j) => `<button class="option" data-j="${j}">${o}</button>`).join("")}
+        </div>
+      </div>
+    `);
+    area.appendChild(card);
+    card.querySelectorAll(".option").forEach(btn => {
+      btn.onclick = () => {
+        const j = parseInt(btn.dataset.j, 10);
+        answers[i] = j;
+        Array.from(card.querySelectorAll(".option")).forEach(b => {
+          b.disabled = true;
+          const bj = parseInt(b.dataset.j, 10);
+          if (bj === q.answer) b.classList.add("correct");
+          else if (bj === j && j !== q.answer) b.classList.add("wrong");
+        });
+        evaluateQuiz();
+      };
+    });
+  });
+
+  const submitBtn = el(`<div class="actions"><button class="btn primary" id="submitBtn">${t("submitSave")}</button></div>`);
+  area.appendChild(submitBtn);
+  submitBtn.querySelector("#submitBtn").onclick = () => evaluateQuiz(true);
+
+  function evaluateQuiz(commit = false) {
+    const answeredAll = answers.every(a => a !== null);
+    if (!answeredAll && commit) {
+      toast(t("answerAll"));
+      return;
+    }
+    if (!answeredAll) return;
+    const correct = answers.reduce((acc, a, i) => acc + (a === quiz[i].answer ? 1 : 0), 0);
+    const pct = correct / quiz.length;
+    const passed = pct >= passing;
+    resultEl.classList.add("show");
+    resultEl.innerHTML = `
+      <strong>${t("score")}: ${correct} / ${quiz.length} (${Math.round(pct*100)}%)</strong>
+      ${passed ? ` — ${t("passed")} (≥ ${Math.round(passing*100)}%)` : ` — ${t("keepPracticing")} (${t("need")} ${Math.round(passing*100)}%)`}.
+    `;
+    if (commit) {
+      if (passed) {
+        markDone(weekN, dayIdx, Math.round(pct*100));
+        toast(`${t("dayComplete")} · ${Math.round(pct*100)}% · ${t("streakPlus")}`, "success");
+      } else {
+        toast(t("belowPassing"));
+      }
+    }
+  }
+
+  if (previousScore !== undefined) {
+    resultEl.classList.add("show");
+    resultEl.innerHTML = `<strong>${t("previousScore")}: ${previousScore}%</strong> — ${t("retakeImprove")}`;
+  }
+}
+
+function toast(msg, kind) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (kind ? ` ${kind}` : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = "toast"; }, 2400);
+}
+
+/* ===== CONTROLS ===== */
+document.getElementById("resetProgress").onclick = () => {
+  if (!confirm(t("confirmReset"))) return;
+  const lang = state.lang;
+  state = blankState();
+  state.lang = lang;
+  state.welcomed = true;
+  saveState();
+  render();
+  toast(t("progressReset"));
+};
+document.getElementById("exportProgress").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "english-c2-progress.json"; a.click();
+  URL.revokeObjectURL(url);
+};
+document.getElementById("importProgress").onclick = () => {
+  document.getElementById("importFile").click();
+};
+document.getElementById("importFile").onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (typeof parsed !== "object" || parsed === null || !("completed" in parsed)) {
+        throw new Error("invalid");
+      }
+      if (!confirm(t("confirmImport"))) return;
+      state = Object.assign(blankState(), parsed);
+      state.welcomed = true;
+      saveState();
+      render();
+      toast(t("importSuccess"), "success");
+    } catch (err) {
+      toast(t("importFail"));
+    } finally {
+      e.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+};
+document.getElementById("resumeBtn").onclick = () => {
+  for (let w = 1; w <= 12; w++) {
+    for (let d = 0; d < 7; d++) {
+      if (!isDone(w, d)) {
+        state.activeWeek = w; state.activeDay = d; saveState(); render();
+        toast(`${t("resumed")}: ${t("week")} ${w}, ${t("dayLabel")} ${d+1}`);
+        return;
+      }
+    }
+  }
+  toast(t("allDone"), "success");
+};
+
+/* Language toggle */
+document.getElementById("langEn").onclick = () => { state.lang = "en"; saveState(); render(); };
+document.getElementById("langEs").onclick = () => { state.lang = "es"; saveState(); render(); };
+
+/* Help modal */
+document.getElementById("helpBtn").onclick = () => {
+  document.getElementById("helpModal").classList.add("show");
+};
+document.getElementById("helpClose").onclick = () => {
+  document.getElementById("helpModal").classList.remove("show");
+};
+document.getElementById("helpModal").addEventListener("click", (e) => {
+  if (e.target.id === "helpModal") e.currentTarget.classList.remove("show");
+});
+
+/* Welcome modal: shown on first run only */
+const welcomeModal = document.getElementById("welcomeModal");
+document.getElementById("welcomeStart").onclick = () => {
+  welcomeModal.classList.remove("show");
+  state.welcomed = true;
+  saveState();
+};
+if (!state.welcomed) {
+  welcomeModal.classList.add("show");
+}
+
+render();
+</script>
+</body>
+</html>
